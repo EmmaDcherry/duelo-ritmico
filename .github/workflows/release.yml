@@ -41,4 +41,11 @@ jobs:
       - name: Crear la Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --title "Duelo Rítmico $TAG" --notes-file notas.md
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # la Release ya existe (creada a mano): se le añaden o reemplazan los zips
+            gh release upload "$TAG" dist/*.zip --clobber
+            gh release edit "$TAG" --title "Duelo Rítmico $TAG" --notes-file notas.md
+          else
+            gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --title "Duelo Rítmico $TAG" --notes-file notas.md
+          fi
