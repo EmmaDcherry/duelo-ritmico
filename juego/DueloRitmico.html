@@ -293,7 +293,9 @@ const KI = 2;   // puntos de ki por duelo
 // invocacion especial: un duende alto con ametralladora dispara rafagas mientras dura su audio
 const SUMMON = {name:'¡Tamaulipas!', dice:'9d4', uses:1, defaultMs:4000};
 // audio de la invocacion cargado por el jugador: se guarda solo en este equipo (IndexedDB)
-const SUMMON_AUDIO = {bytes:null, buffer:null, name:'', el:null};
+const SUMMON_AUDIO = {bytes:null, net:null, buffer:null, name:'', el:null};
+// si no hay audio cargado ni junto al juego, se descarga el del repositorio del juego (hace falta internet)
+const SUMMON_URL = 'https://raw.githubusercontent.com/EmmaDcherry/duelo-ritmico/main/tamaulipas.mp3';
 // si junto al juego hay un archivo tamaulipas.mp3 (en la misma carpeta), se usa sin cargarlo desde el menu
 const SUMMON_LOCAL = ['tamaulipas.mp3', 'tamaulipas.ogg', 'tamaulipas.wav', 'tamaulipas.m4a'];
 const IDB = {
@@ -304,8 +306,10 @@ const IDB = {
   get(k){ return this.run('readonly', st => st.get(k)); }, put(k, v){ return this.run('readwrite', st => st.put(v, k)); }, del(k){ return this.run('readwrite', st => st.delete(k)); }
 };
 async function summonBuffer(){
-  if (SUMMON_AUDIO.buffer || !SUMMON_AUDIO.bytes) return SUMMON_AUDIO.buffer;
-  try { SUMMON_AUDIO.buffer = await ac.decodeAudioData(SUMMON_AUDIO.bytes.slice(0)); } catch(e){ SUMMON_AUDIO.buffer = null; }
+  const by = SUMMON_AUDIO.bytes || SUMMON_AUDIO.net;
+  if (SUMMON_AUDIO.buffer || !by) return SUMMON_AUDIO.buffer;
+  if (ac.state === 'suspended') try { await ac.resume(); } catch(e){}
+  try { SUMMON_AUDIO.buffer = await ac.decodeAudioData(by.slice(0)); } catch(e){ SUMMON_AUDIO.buffer = null; }
   return SUMMON_AUDIO.buffer;
 }
 let PLAYER = PLAYERS.caballero;
@@ -696,7 +700,7 @@ async function summon(){
   const bursts = rolls.map((v, i) => entry + (i + 0.5)*win/9);
   S.sum = {at: performance.now(), entry, win, bursts, exit: 900};
   if (buf){ const src = ac.createBufferSource(); src.buffer = buf; src.connect(sfxBus); src.start(); S.sum.src = src; }
-  else if (el){ el.currentTime = 0; el.volume = Math.min(1, 0.69*volOf('master')*volOf('sfx')); el.play().catch(() => {}); S.sum.src = {stop: () => el.pause()}; }
+  else if (el){ playSumEl(el); S.sum.src = {stop: () => el.pause()}; }
   log(`Invocación ${SUMMON.name}: un duende con ametralladora dispara 9 ráfagas. 9d4 [${rolls.join(',')}] = ${sum} de daño verdadero (ignora inmunidades y resistencias).`);
   bursts.forEach((tm, i) => setTimeout(() => {
     if (S !== S0) return;
@@ -1720,10 +1724,17 @@ $('voiceTest').onclick = () => {
   [69,72,76,81,79,76,72,69].forEach((m, i) => singVoice(m + pf.shift, ac.currentTime + 0.05 + i*0.3, 0.28, master, VOICE_VOL, pf));
   $('voiceMsg').textContent = `Suena: ${pf.name}.`;
 };
+function playSumEl(el){
+  el.currentTime = 0; el.muted = false; el.volume = Math.min(1, 0.69*volOf('master')*volOf('sfx'));
+  const p = el.play(); if (p) p.catch(e => { $('sumMsg').textContent = `No se pudo reproducir el audio (${e.name}). Cárgalo con «Archivo de audio».`; });
+  if (el.volume < 0.02) $('sumMsg').textContent = 'El audio suena, pero el volumen General o Efectos está en 0 (pestaña Volumen).';
+}
 const sumInfo = async () => {
-  if (!SUMMON_AUDIO.bytes){ $('sumMsg').textContent = SUMMON_AUDIO.el ? `Audio junto al juego: ${decodeURIComponent(SUMMON_AUDIO.el.src.split('/').pop())} · ${SUMMON_AUDIO.el.duration.toFixed(1)} s.` : 'Sin audio: 4 s de ráfagas.'; return; }
+  const mute = volOf('master')*volOf('sfx') < 0.03 ? ' ⚠ Volumen General/Efectos en 0.' : '';
+  if (!SUMMON_AUDIO.bytes && SUMMON_AUDIO.el){ $('sumMsg').textContent = `Audio junto al juego: ${decodeURIComponent(SUMMON_AUDIO.el.src.split('/').pop())} · ${SUMMON_AUDIO.el.duration.toFixed(1)} s.${mute}`; return; }
+  if (!SUMMON_AUDIO.bytes && !SUMMON_AUDIO.net){ $('sumMsg').textContent = SUMMON_AUDIO.loading ? 'Descargando el audio de la invocación…' : 'Sin audio: 4 s de ráfagas. Carga un archivo o conéctate a internet.'; return; }
   let d = ''; if (ac){ const b = await summonBuffer(); d = b ? ` · ${b.duration.toFixed(1)} s` : ' · no se pudo leer'; }
-  $('sumMsg').textContent = `Audio: ${SUMMON_AUDIO.name}${d}.`;
+  $('sumMsg').textContent = (SUMMON_AUDIO.bytes ? `Audio: ${SUMMON_AUDIO.name}` : 'Audio del repositorio: tamaulipas.mp3') + d + '.' + mute;
 };
 $('sumFile').onchange = async e => {
   const f = e.target.files[0]; if (!f) return; audio();
@@ -1732,13 +1743,20 @@ $('sumFile').onchange = async e => {
   e.target.value = ''; sumInfo();
 };
 $('sumTest').onclick = async () => { audio(); const b = await summonBuffer();
-  if (!b && SUMMON_AUDIO.el){ SUMMON_AUDIO.el.currentTime = 0; SUMMON_AUDIO.el.volume = Math.min(1, 0.69*volOf('master')*volOf('sfx')); SUMMON_AUDIO.el.play(); return sumInfo(); }
+  if (!b && SUMMON_AUDIO.el){ await sumInfo(); return playSumEl(SUMMON_AUDIO.el); }
   if (!b) return sumInfo(); const src = ac.createBufferSource(); src.buffer = b; src.connect(sfxBus); src.start(); sumInfo(); };
 $('sumClear').onclick = async () => { SUMMON_AUDIO.bytes = SUMMON_AUDIO.buffer = null; SUMMON_AUDIO.name = ''; try { await IDB.del('summon'); } catch(err){} sumInfo(); };
-IDB.get('summon').then(v => { if (v && v.bytes){ SUMMON_AUDIO.bytes = v.bytes; SUMMON_AUDIO.name = v.name || 'audio'; sumInfo(); } }).catch(() => {});
+IDB.get('summon').then(v => { if (v && v.bytes){ SUMMON_AUDIO.bytes = v.bytes; SUMMON_AUDIO.buffer = null; SUMMON_AUDIO.name = v.name || 'audio'; sumInfo(); } }).catch(() => {});
 // busca el audio junto al juego (solo funciona si el juego se abre desde una carpeta de tu PC)
+function fetchSummon(){
+  if (SUMMON_AUDIO.net || SUMMON_AUDIO.el || SUMMON_AUDIO.loading) return;
+  SUMMON_AUDIO.loading = true; sumInfo();
+  fetch(SUMMON_URL).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
+    .then(b => { SUMMON_AUDIO.net = b; if (!SUMMON_AUDIO.bytes) SUMMON_AUDIO.buffer = null; })
+    .catch(() => {}).finally(() => { SUMMON_AUDIO.loading = false; sumInfo(); });
+}
 (function tryLocal(i){
-  if (i >= SUMMON_LOCAL.length || location.protocol !== 'file:') return;
+  if (i >= SUMMON_LOCAL.length || location.protocol !== 'file:') return fetchSummon();
   const a = new Audio(); a.preload = 'auto';
   a.onloadedmetadata = () => { SUMMON_AUDIO.el = a; if (!SUMMON_AUDIO.bytes) $('sumMsg').textContent = `Audio junto al juego: ${SUMMON_LOCAL[i]} · ${a.duration.toFixed(1)} s.`; };
   a.onerror = () => tryLocal(i + 1);

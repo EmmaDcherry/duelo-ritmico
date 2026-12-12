@@ -1,5 +1,13 @@
 # Cambios
 
+## v1.4.2
+- El audio de la invocación ahora suena sin hacer nada: si no lo cargaste en el menú ni hay
+  un tamaulipas.mp3 junto al juego, se descarga del repositorio del juego (hace falta internet).
+- El lanzador (exe / linux) también busca tamaulipas.mp3 en Escritorio, Descargas y Música
+  (o en una carpeta «tamaulipas» dentro de ellas), además de junto al ejecutable.
+- Si el audio no se puede reproducir o el volumen General/Efectos está en 0, la pestaña
+  Voces lo dice.
+
 ## v1.4.1
 - El audio de la invocación se puede dejar como archivo **tamaulipas.mp3** en la misma carpeta
   que el juego (junto a DueloRitmico.exe, DueloRitmico-linux o DueloRitmico.html) y se usa

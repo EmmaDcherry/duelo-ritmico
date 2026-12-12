@@ -49,6 +49,9 @@ Invocacion: en tu turno, opcion "Invocacion: Tamaulipas" (1 por duelo). Un duend
 ametralladora dispara 9 rafagas (9d4, dano verdadero). Puedes cargar tu propio audio
 en el menu (Esc) > Voces > Audio de la invocacion: las rafagas duran lo que dure.
 O deja un archivo llamado tamaulipas.mp3 en esta misma carpeta y se usa solo.
+Si no hay ninguno, el juego descarga el audio de su repositorio (con internet).
+El lanzador tambien lo busca en Escritorio, Descargas y Musica (o en una carpeta
+"tamaulipas" dentro de ellas).
 
 Controles: menu (Esc) > Controles. Puedes cambiar las teclas de las flechas,
 esquivar, devolver flecha y pausa (dos teclas por accion).
