@@ -1,0 +1,61 @@
+# Duelo Rítmico
+
+Prototipo de RPG por turnos con dados de D&D. Cuando el enemigo ataca y eliges
+**Bloquear** o **Esquivar**, su ataque se convierte en una secuencia rítmica al
+estilo FNF, con música y flechas generadas al azar en cada ataque.
+
+## Descargar la última versión
+
+Ve a **[Releases → la más reciente](../../releases/latest)** y baja uno de los dos zips:
+
+| Archivo | Para qué sirve |
+| --- | --- |
+| `DueloRitmico-X.Y.Z-exe.zip` | `DueloRitmico.exe` para Windows y `DueloRitmico-linux` para Linux (CachyOS). Se abre en su propia ventana. |
+| `DueloRitmico-X.Y.Z-html.zip` | El juego en un solo `.html`: se abre en cualquier navegador. |
+
+La versión que tienes instalada aparece abajo del menú del juego (Esc).
+
+### Windows
+Doble clic en `DueloRitmico.exe`. Si sale «Windows protegió su PC», pulsa
+«Más información» → «Ejecutar de todas formas» (el programa no está firmado).
+
+### Linux (CachyOS)
+```bash
+chmod +x DueloRitmico-linux
+./DueloRitmico-linux
+```
+
+Tus ajustes (velocidad, offsets, calibración, volumen) se guardan aparte y se
+conservan al actualizar.
+
+## Publicar una versión nueva
+
+1. Cambia `juego/DueloRitmico.html`.
+2. Anota los cambios en `CHANGELOG.md` con un título `## vX.Y.Z`.
+3. Crea y sube la etiqueta:
+   ```bash
+   git tag v1.1.0
+   git push origin main --tags
+   ```
+4. GitHub Actions compila el `.exe` y el ejecutable de Linux y crea la Release
+   con los dos zips (pestaña **Actions** para ver el progreso).
+
+Cada cambio en `main` también genera una versión de prueba en **Actions → la
+ejecución → Artifacts**.
+
+### Compilar en tu PC
+Necesitas Go 1.22 o superior y `zip`:
+```bash
+bash scripts/build.sh 1.1.0
+```
+Los zips quedan en `dist/`.
+
+## Estructura
+
+| Carpeta | Contenido |
+| --- | --- |
+| `juego/` | El juego completo en un archivo HTML (canvas + WebAudio, sin dependencias). |
+| `lanzador/` | Lanzador en Go: lleva el juego dentro y lo abre en una ventana de Edge/Chrome/Chromium. |
+| `paquete/` | Archivos que van dentro de los zips (LEEME, accesos directos). |
+| `scripts/build.sh` | Empaqueta una versión. |
+| `.github/workflows/` | Compilación automática y Releases. |

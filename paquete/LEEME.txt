@@ -1,0 +1,49 @@
+DUELO RITMICO - prototipo
+=========================
+
+Como jugar
+----------
+- Windows: doble clic en "Jugar (Windows).bat"  (o doble clic en DueloRitmico.html)
+- Linux (CachyOS): doble clic en "jugar-linux.sh"  (o abre DueloRitmico.html con Firefox/Chrome)
+  Si no se ejecuta con doble clic:   bash jugar-linux.sh
+
+No necesita instalar nada ni conexion a internet. Con internet carga la
+tipografia decorativa; sin internet usa una tipografia del sistema.
+
+Controles
+---------
+- Flechas o D F J K: tocar las flechas
+- ESPACIO: esquivar ataques inbloqueables (cuando el enemigo brilla en rojo)
+  y esquivar las flechas que cruzan el campo de batalla
+- SHIFT DERECHO: devolver al jefe la flecha del campo (solo en el momento exacto)
+- 1, 2, 3: elegir opciones del menu
+- ESC (o P): pausa y menu (rival, dificultad, velocidad, scroll, offset en ms, calibracion, voz)
+- Haz un clic en la pagina antes de jugar para activar el sonido.
+
+Reglas
+------
+- Bloquear: flecha exacta = PARRY (0 dano) y devuelves la mitad del dano al jefe;
+  si el jefe supera su tirada de salvacion (d20 + bono vs CD 13) solo recibe un cuarto.
+  Tope de dano devuelto por ataque: 25% de la vida del jefe.
+  Normal = mitad de dano; fallo = dano completo.
+- Esquivar: acierto = 0 dano; fallo = tirada de dano completa del enemigo.
+- Flechas oscuras = trampas, no las toques: cada una te aplica veneno o sangrado
+  (1 de dano por segundo durante 10 s). Se acumula: 2 trampas = 2 por segundo.
+  El veneno solo avanza durante los ataques del enemigo.
+- Flechas del campo: llegan desde el enemigo hacia ti con un aro que se cierra.
+  Espacio = esquivar. Shift derecho perfecto = vuelve al jefe.
+  El Golem (roca) y la Banshee (fantasma) son inmunes a la flecha devuelta.
+- El enemigo tiene su propio carril (a su lado): canta el primer compas de cada
+  frase y siempre acierta en perfecto. Tu respondes los otros tres compases.
+- Banshee: cuando brilla en rojo va a GRITAR. Esquiva con ESPACIO. Si no, recibes
+  dano y quedas aturdido: la pantalla se pone casi negra y borrosa y se aclara poco
+  a poco. Salvacion de Constitucion d20+2 vs CD 14: si la pasas, 3 s; si no, 5 s.
+- Sin recibir dano en toda la secuencia = contraataque con ventaja.
+
+Volumen: menu (Esc) > Volumen. Hay un deslizador para cada parte: general, bateria,
+bajo, acordes, tu melodia, voz del enemigo, avisos, efectos y hitsound al acertar.
+Opcion: silenciar tu melodia cuando fallas (como las voces en FNF).
+
+Primera vez: abre el menu (Esc) > Ajustes y calibracion > Calibrar, para ajustar los ms a tu ojo y mano.
+
+La musica y las secuencias se generan al azar en cada ataque.

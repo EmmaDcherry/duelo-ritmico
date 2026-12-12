@@ -1,0 +1,21 @@
+DUELO RITMICO - version ejecutable
+==================================
+
+Windows:  doble clic en DueloRitmico.exe
+  - Se abre en su propia ventana (usa Microsoft Edge, que ya viene con Windows;
+    si no esta, usa Chrome o Brave).
+  - La primera vez Windows puede mostrar "Windows protegio su PC" porque el
+    programa no esta firmado: pulsa "Mas informacion" > "Ejecutar de todas formas".
+
+Linux (CachyOS):  en una terminal, dentro de esta carpeta:
+    chmod +x DueloRitmico-linux
+    ./DueloRitmico-linux
+  - Con Chromium, Chrome, Brave o Vivaldi instalado se abre en su propia ventana.
+  - Si solo tienes Firefox, se abre como pestaña de Firefox.
+
+El juego se guarda en:
+  Windows: %LOCALAPPDATA%\DueloRitmico
+  Linux:   ~/.local/share/DueloRitmico
+Ahi quedan tus ajustes (velocidad, offset, calibracion).
+
+Los controles y las reglas estan en LEEME-juego.txt.

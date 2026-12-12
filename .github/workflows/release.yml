@@ -1,0 +1,29 @@
+# Al subir una etiqueta vX.Y.Z se compilan el .exe y el ejecutable de Linux
+# y se publica una Release con los dos zips para descargarlos.
+name: Publicar versión
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+      - name: Compilar y empaquetar
+        run: bash scripts/build.sh "$GITHUB_REF_NAME"
+      - name: Notas de la versión (desde CHANGELOG.md)
+        run: |
+          awk -v v="$GITHUB_REF_NAME" '/^## /{p = ($2 == v)} p' CHANGELOG.md > notas.md
+          [ -s notas.md ] || echo "Duelo Rítmico $GITHUB_REF_NAME" > notas.md
+      - name: Crear la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Duelo Rítmico $GITHUB_REF_NAME" --notes-file notas.md
