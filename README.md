@@ -30,15 +30,13 @@ conservan al actualizar.
 
 ## Publicar una versión nueva
 
-1. Cambia `juego/DueloRitmico.html`.
+1. Cambia `juego/DueloRitmico.html` y súbelo a `main`.
 2. Anota los cambios en `CHANGELOG.md` con un título `## vX.Y.Z`.
-3. Crea y sube la etiqueta:
-   ```bash
-   git tag v1.1.0
-   git push origin main --tags
-   ```
-4. GitHub Actions compila el `.exe` y el ejecutable de Linux y crea la Release
-   con los dos zips (pestaña **Actions** para ver el progreso).
+3. En GitHub: **Actions → Publicar versión → Run workflow**, escribe la versión
+   (por ejemplo `1.1.0`) y pulsa **Run workflow**.
+   También sirve subir una etiqueta desde git: `git tag v1.1.0 && git push origin v1.1.0`.
+4. En unos 2 minutos aparece la Release con el `.exe`, el ejecutable de Linux y el
+   `.html`, lista para descargar.
 
 Cada cambio en `main` también genera una versión de prueba en **Actions → la
 ejecución → Artifacts**.

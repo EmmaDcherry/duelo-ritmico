@@ -1,10 +1,19 @@
-# Al subir una etiqueta vX.Y.Z se compilan el .exe y el ejecutable de Linux
-# y se publica una Release con los dos zips para descargarlos.
+# Publica una versión: compila DueloRitmico.exe y el ejecutable de Linux
+# y crea una Release con los dos zips para descargarlos.
+#
+# Dos formas de lanzarla:
+#   - En GitHub: Actions > «Publicar versión» > Run workflow > escribe la versión (por ejemplo 1.1.0).
+#   - Desde git: sube una etiqueta vX.Y.Z (git tag v1.1.0 && git push origin v1.1.0).
 name: Publicar versión
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión a publicar (por ejemplo 1.1.0)'
+        required: true
 
 permissions:
   contents: write
@@ -17,13 +26,19 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.22'
+      - name: Nombre de la versión
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then TAG="v${INPUT_VERSION#v}"; else TAG="$GITHUB_REF_NAME"; fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
       - name: Compilar y empaquetar
-        run: bash scripts/build.sh "$GITHUB_REF_NAME"
+        run: bash scripts/build.sh "$TAG"
       - name: Notas de la versión (desde CHANGELOG.md)
         run: |
-          awk -v v="$GITHUB_REF_NAME" '/^## /{p = ($2 == v)} p' CHANGELOG.md > notas.md
-          [ -s notas.md ] || echo "Duelo Rítmico $GITHUB_REF_NAME" > notas.md
+          awk -v v="$TAG" '/^## /{p = ($2 == v)} p' CHANGELOG.md > notas.md
+          [ -s notas.md ] || echo "Duelo Rítmico $TAG" > notas.md
       - name: Crear la Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Duelo Rítmico $GITHUB_REF_NAME" --notes-file notas.md
+        run: gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --title "Duelo Rítmico $TAG" --notes-file notas.md
