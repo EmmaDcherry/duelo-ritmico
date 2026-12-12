@@ -1,5 +1,17 @@
 # Cambios
 
+## v1.2.0
+- **Personajes jugables:** eliges tu personaje en el menú (pestaña Duelo).
+- Nuevo personaje original, **Ren Kurogane, el Ronin de traje** (PV 72, CA 15): traje negro,
+  corbata roja, katana y pistolas.
+  - Ataques: Katana (1d10+4), Pistola (1d10+2, +8 para impactar) y Pistolas dobles
+    (2 disparos de 1d8+1, cada uno con su tirada).
+  - Al **bloquear** corta con la katana; con **parry perfecto** dispara con la pistola
+    (el daño devuelto sigue las reglas del parry).
+  - **Técnicas de ki** (2 por duelo): Ráfaga de disparos (5 disparos, 1d6+1) y Ráfaga de
+    cortes (5 cortes de katana, 1d8+3), cada golpe con su tirada de ataque.
+  - Tiene su propia voz, más grave que la del caballero.
+
 ## v1.1.0
 - **Todos cantan:** tu caballero canta tus notas y cada rival canta las suyas con su
   propia voz (gólem grave, duende agudo y nasal, juez robótico de chiptune, muñeco

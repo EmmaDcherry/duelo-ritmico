@@ -84,7 +84,7 @@ input[type=file]{font-size:14px;color:var(--dim)}
 <div id="stage"><canvas id="cv"></canvas></div>
 <footer>
   <div class="bars">
-    <div class="bar"><b>Caballero</b><div class="track"><div class="fill" id="pfill"></div></div><span class="num" id="pnum"></span></div>
+    <div class="bar"><b id="pname">Caballero</b><div class="track"><div class="fill" id="pfill"></div></div><span class="num" id="pnum"></span></div>
     <div class="bar"><b id="ename">Enemigo</b><div class="track"><div class="fill" id="efill"></div></div><span class="num" id="enum"></span></div>
     <div class="hint" id="keysHint">Flechas o D F J K · Espacio: esquivar · Shift der.: devolver flechas · Esc: pausa y menú. En el móvil, toca las columnas.</div>
   </div>
@@ -98,9 +98,12 @@ input[type=file]{font-size:14px;color:var(--dim)}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
     <div class="mhead"><h2 id="menuTitle">Menú</h2><button id="resumeBtn" type="button" class="main">Continuar (Esc)</button></div>
     <div class="tabs">
-      <button type="button" data-tab="duelo">Rival</button><button type="button" data-tab="ajustes">Ajustes y calibración</button><button type="button" data-tab="volumen">Volumen</button><button type="button" data-tab="controles">Controles</button><button type="button" data-tab="voz">Voces</button>
+      <button type="button" data-tab="duelo">Duelo</button><button type="button" data-tab="ajustes">Ajustes y calibración</button><button type="button" data-tab="volumen">Volumen</button><button type="button" data-tab="controles">Controles</button><button type="button" data-tab="voz">Voces</button>
     </div>
     <section id="tab-duelo">
+      <h3>Tu personaje</h3>
+      <div class="rivals" id="heroes"></div>
+      <h3>Rival</h3>
       <div class="rivals" id="rivals"></div>
       <div class="row"><label for="diffSel">Dificultad</label><select id="diffSel"><option value="hard">Hard</option><option value="imp">Impossible</option></select><span></span></div>
       <button id="newBtn" type="button" class="main">Pelear con este rival</button>
@@ -251,7 +254,24 @@ const SPELLS = {
   misil: {name:'Proyectil mágico', lvl:1, dice:'1d4+1', type:'fuerza', info:'3 dardos que nunca fallan · 1d4+1 cada uno'}
 };
 const SLOTS = {1:2, 3:1};   // espacios de conjuro por duelo
-const PLAYER = {hp:80, ac:16, dc:13, toHit:6, dmg:'1d10+4', potion:'2d4+4'};
+// personajes jugables
+const PLAYERS = {
+  caballero: {name:'Caballero', hp:80, ac:16, dc:13, potion:'2d4+4', voice:'knight', sprite:'knight', magic:'spells',
+    desc:'Espada y escudo. Hechizos: Rayo, Bola de fuego y Proyectil mágico.',
+    attacks:[{name:'Atacar', toHit:6, dmg:'1d10+4', fx:'slash'}]},
+  ronin: {name:'Ronin de traje', hp:72, ac:15, dc:13, potion:'2d4+4', voice:'ronin', sprite:'ronin', magic:'ki',
+    desc:'Ren Kurogane: katana y pistolas. Al bloquear corta con la katana; con parry perfecto dispara. Técnicas de ki: ráfagas de 5 disparos o 5 cortes.',
+    attacks:[{name:'Katana', toHit:7, dmg:'1d10+4', fx:'slash'},
+             {name:'Pistola', toHit:8, dmg:'1d10+2', fx:'shot'},
+             {name:'Pistolas dobles', toHit:6, dmg:'1d8+1', fx:'shot', shots:2}]}
+};
+// tecnicas de ki del ronin (como la rafaga de golpes del monje de D&D): 5 ataques seguidos, cada uno con su tirada
+const TECHS = {
+  disparos: {name:'Ráfaga de disparos', cost:1, n:5, toHit:9, dmg:'1d6+1', fx:'shot', info:'5 disparos · +9 para impactar · 1d6+1 cada uno'},
+  cortes:   {name:'Ráfaga de cortes',   cost:1, n:5, toHit:7, dmg:'1d8+3', fx:'slash', info:'5 cortes de katana · +7 para impactar · 1d8+3 cada uno'}
+};
+const KI = 2;   // puntos de ki por duelo
+let PLAYER = PLAYERS.caballero;
 const LANE_COL = ['#ff7eb6','#7fe7ff','#9be564','#ffc857'];
 const LANE_ROT = [-Math.PI/2, Math.PI, 0, Math.PI/2];
 const LANE_ACT = {l:0, d:1, u:2, r:3};
@@ -322,6 +342,8 @@ const sfx = {
   fireball(){ const t=ac.currentTime; noise(t,0.5,0.25,'bandpass',900); tone(200,t,0.5,'sawtooth',0.05,null,600);
     tone(120,t+0.52,0.7,'sine',0.9,null,30); noise(t+0.52,0.9,0.7,'lowpass',700); noise(t+0.52,0.4,0.3,'bandpass',2000); },
   missile(dl){ const t=ac.currentTime+dl; tone(700,t,0.25,'sine',0.14,null,1600); tone(1400,t+0.02,0.2,'triangle',0.06,null,2600); },
+  gun(){ const t=ac.currentTime; noise(t,0.09,0.9,'highpass',1400); tone(150,t,0.12,'square',0.3,null,45); noise(t+0.01,0.3,0.25,'lowpass',700); },
+  katana(){ const t=ac.currentTime; noise(t,0.16,0.4,'bandpass',4200); tone(2900,t+0.02,0.22,'sine',0.06,null,1900); },
   sword(){ const t=ac.currentTime; noise(t,0.1,0.3,'highpass',3000); tone(880,t,0.15,'sawtooth',0.08,null,300); }
 };
 function synth(f, t, dur, type, vol, out, cut){
@@ -343,6 +365,7 @@ const VOICE = {pj:{buffers:[], base:69, next:0}, rival:{buffers:[], base:69, nex
 // timbre de cada personaje: transposicion, tamano de la "garganta" (formantes), vibrato y onda
 const VOICES = {
   knight:  {name:'Caballero',      shift:0,   form:0.92, vib:5.0, depth:0.014, wave:'sawtooth', slot:'pj'},
+  ronin:   {name:'Ronin de traje', shift:-5,  form:0.82, vib:4.0, depth:0.010, wave:'sawtooth', slot:'pj'},
   goblin:  {name:'Duende',         shift:5,   form:1.3,  vib:7.5, depth:0.022, wave:'sawtooth', slot:'rival'},
   golem:   {name:'Gólem',          shift:-12, form:0.68, vib:3.2, depth:0.010, wave:'sawtooth', slot:'rival'},
   judge:   {name:'Juez Osario',    shift:0,   form:1.0,  vib:0,   depth:0,     wave:'square',   slot:'rival', gain:0.65},
@@ -421,7 +444,7 @@ function stepFn(tr, s, t){
   const lo = e.lead && e.lead.foe ? G.foe : G.lead;
   if (e.lead){
     // todos cantan: tu caballero canta tu melodia y el rival la suya, cada uno con su voz
-    const L = e.lead, len = d*L.len*(chip ? 0.85 : 0.95), pf = L.foe ? VOICES[I.foeKind] || VOICES.banshee : VOICES.knight;
+    const L = e.lead, len = d*L.len*(chip ? 0.85 : 0.95), pf = L.foe ? VOICES[I.foeKind] || VOICES.banshee : VOICES[PLAYER.voice];
     singVoice(L.midi + pf.shift, t, len, lo, VOICE_VOL, pf);
     [-5, -12].slice(0, L.chord || 0).forEach(iv => singVoice(L.midi + pf.shift + iv, t, len, lo, VOICE_VOL*0.6, pf));   // coro: varias voces = varias flechas
     if (st.lead !== 'voice'){   // el instrumento del estilo acompana por debajo, mas suave
@@ -565,13 +588,15 @@ function makeSong(atk, D, diffId, style, key){
 let S;
 const $ = id => document.getElementById(id);
 function newGame(data){
+  const hid = data?.hero in PLAYERS ? data.hero : hero();
+  PLAYER = PLAYERS[hid]; setHero(hid); $('pname').textContent = PLAYER.name;
   const eid = data?.enemyId in ENEMIES ? data.enemyId : rival();
   const did = data?.diffId in DIFF ? data.diffId : $('diffSel').value;
   setRival(eid); $('diffSel').value = did;
   const E = ENEMIES[eid];
   const ST = STYLES[E.style], ckey = pick(ST.keys), cmode = pick(ST.modes);
   cv.style.filter = '';
-  S = {slots: data?.slots ? {...data.slots} : {...SLOTS}, spellFx: [], dots: [], projFx: [], stun: null, foeSing: 0, key: ckey, calm: {key: ckey + 12, prog: pick(cmode.progs), bpm: rint(...ST.calmBpm)}, enemyId:eid, diffId:did, php: data?.php ?? PLAYER.hp, ehp: data?.ehp ?? E.hp, potions: data?.potions ?? 3,
+  S = {hero: hid, ki: data?.ki ?? KI, actFx: [], pjAct: null, slots: data?.slots ? {...data.slots} : {...SLOTS}, spellFx: [], dots: [], projFx: [], stun: null, foeSing: 0, key: ckey, calm: {key: ckey + 12, prog: pick(cmode.progs), bpm: rint(...ST.calmBpm)}, enemyId:eid, diffId:did, php: data?.php ?? PLAYER.hp, ehp: data?.ehp ?? E.hp, potions: data?.potions ?? 3,
        turn: data?.turn ?? 0, state:'player', rh:null, fx:[], shake:0, enemyFlash:0};
   $('ename').textContent = E.name;
   $('status').textContent = `${E.name} · ${DIFF[did].name}`;
@@ -607,13 +632,45 @@ function nextAttack(){ const A = ENEMIES[S.enemyId].attacks; return A[S.turn % A
 function playerTurn(){
   S.state = 'player'; ensureCalm();
   setCmds('Tu turno.', [
-    ['Atacar', () => { attack(false); }, true],
+    ...PLAYER.attacks.map(a => [a.name, () => attack(false, a), true]),
     [`Poción (${S.potions})`, () => {
       S.potions--; const r = roll(PLAYER.potion); S.php = Math.min(PLAYER.hp, S.php + r.total);
       log(`Bebes una poción: +${r.total} PV (${r.text}).`); fx('+'+r.total, 'player', '#9be564'); enemyTurn();
     }, false, S.potions <= 0 || S.php >= PLAYER.hp],
-    [`Hechizos (${S.slots[1] + S.slots[3]})`, spellMenu, true, S.slots[1] + S.slots[3] <= 0]
+    PLAYER.magic === 'ki' ? [`Técnicas de ki (${S.ki})`, techMenu, true, S.ki <= 0]
+                          : [`Hechizos (${S.slots[1] + S.slots[3]})`, spellMenu, true, S.slots[1] + S.slots[3] <= 0]
   ]);
+}
+function techMenu(){
+  setCmds(`Técnicas de ki · te quedan ${S.ki} punto(s). Cada ráfaga cuesta 1 y son 5 ataques seguidos, cada uno con su tirada contra CA ${ENEMIES[S.enemyId].ac}.`, [
+    ...Object.entries(TECHS).map(([id, tc]) => [`${tc.name}: ${tc.info}`, () => flurry(id), true, S.ki < tc.cost]),
+    ['Volver', playerTurn]
+  ]);
+}
+// rafaga: 5 ataques con 170 ms entre uno y otro
+function flurry(id){
+  const tc = TECHS[id], E = ENEMIES[S.enemyId], S0 = S, res = [];
+  S.ki -= tc.cost; S.state = 'casting'; setCmds(`${tc.name}…`, []);
+  let total = 0;
+  for (let i = 0; i < tc.n; i++){
+    const d = rnd(20), tot = d + tc.toHit, hit = d !== 1 && (d === 20 || tot >= E.ac), r = hit ? roll(tc.dmg, d === 20) : null;
+    if (hit) total += r.total;
+    res.push(hit ? `[${d}] ✓ ${r.total}${d === 20 ? ' ¡crítico!' : ''}` : `[${d}] ✗`);
+    setTimeout(() => {
+      if (S !== S0) return;
+      act(tc.fx, hit);
+      if (hit){ S.ehp -= r.total; S.enemyFlash = 1; fx('-' + r.total, 'enemy', tc.fx === 'shot' ? '#ffd27a' : '#f1ecd2'); hud(); }
+    }, i*170);
+  }
+  log(`${tc.name} (1 ki): ${res.join(' · ')} → ${total} de daño.`);
+  setTimeout(() => { if (S !== S0 || S.state !== 'casting') return; if (S.ehp <= 0) return end(true); enemyTurn(); }, tc.n*170 + 600);
+}
+// animacion + sonido de un ataque del jugador: 'slash' (katana/espada) o 'shot' (pistola)
+function act(kind, hit, noTarget){
+  const now = performance.now();
+  S.pjAct = {kind, at: now, side: (S.pjAct?.side || 0) ^ 1};
+  if (!noTarget) S.actFx.push({kind, at: now, hit});
+  if (ac) kind === 'shot' ? sfx.gun() : PLAYER.sprite === 'ronin' ? sfx.katana() : sfx.sword();
 }
 function spellMenu(){
   setCmds(`Hechizos · espacios: nivel 1 ×${S.slots[1]}, nivel 3 ×${S.slots[3]} · CD de salvación ${PLAYER.dc}.`, [
@@ -640,6 +697,21 @@ function cast(id){
   setTimeout(() => { hitE(dmg, id === 'rayo' ? '#bfe9ff' : '#ff9a3c'); if (S === S0) S.shake = 1; }, hitAt);
   log(`${sp.name} (espacio de nivel 3): ${r.text}. ${E.name} tira salvación de Destreza: d20 [${d}]+${E.save} = ${tot} vs CD ${PLAYER.dc} → ${saved ? 'la supera, recibe la mitad' : 'falla, daño completo'}${res ? `; además resiste el ${sp.type}: mitad otra vez` : ''}. Daño: ${dmg}.`);
   after(hitAt + 750);
+}
+function drawActs(now, px, py, tx, ty, s){
+  S.actFx = S.actFx.filter(f => now - f.at < 260);
+  for (const f of S.actFx){
+    const q = (now - f.at)/260;
+    if (f.kind === 'shot'){
+      const gx = px + 40*s, gy = py - 58*s;
+      if (q < 0.45){ cx.strokeStyle = `rgba(255,220,140,${0.9*(1 - q/0.45)})`; cx.lineWidth = 2*s; cx.beginPath(); cx.moveTo(gx, gy); cx.lineTo(tx - 10*s, ty + (f.hit ? 0 : -60*s)); cx.stroke(); }
+      if (f.hit){ cx.fillStyle = `rgba(255,200,110,${1 - q})`; cx.beginPath(); for (let i = 0; i < 8; i++){ const a = i*Math.PI/4, r = (i%2 ? 6 : 16)*s*(0.6 + q); cx.lineTo(tx - 10*s + Math.cos(a)*r, ty + Math.sin(a)*r); } cx.closePath(); cx.fill(); }
+    } else {
+      if (!f.hit) continue;
+      cx.strokeStyle = `rgba(240,246,255,${1 - q})`; cx.lineWidth = (8 - 6*q)*s; cx.lineCap = 'round';
+      cx.beginPath(); cx.moveTo(tx - 50*s + 100*s*Math.min(1, q*2.2), ty - 55*s + 110*s*Math.min(1, q*2.2)); cx.lineTo(tx - 50*s, ty - 55*s); cx.stroke();
+    }
+  }
 }
 // efectos visuales de los hechizos, de la mano del caballero (hx,hy) al enemigo (tx,ty)
 function drawSpells(now, hx, hy, tx, ty, s){
@@ -676,17 +748,22 @@ function drawSpells(now, hx, hy, tx, ty, s){
     }
   }
 }
-function attack(counter){
-  const E = ENEMIES[S.enemyId];
-  const d1 = rnd(20), d2 = counter ? rnd(20) : 0, d = Math.max(d1, d2);
-  const tot = d + PLAYER.toHit, crit = d === 20;
-  const dtxt = counter ? `d20 con ventaja [${d1},${d2}]` : `d20 [${d1}]`;
-  if (d !== 1 && (crit || tot >= E.ac)){
-    const r = roll(PLAYER.dmg, crit);
-    S.ehp -= r.total; S.enemyFlash = 1; ac && sfx.sword();
-    fx('-'+r.total, 'enemy', '#ffc857');
-    log(`${counter ? 'Contraataque' : 'Atacas'}: ${dtxt}+${PLAYER.toHit} = ${tot} vs CA ${E.ac}. ${crit ? '¡CRÍTICO! ' : ''}Daño ${r.text}.`);
-  } else log(`${counter ? 'Contraataque' : 'Atacas'}: ${dtxt}+${PLAYER.toHit} = ${tot} vs CA ${E.ac}. Fallas.`);
+function attack(counter, A){
+  const E = ENEMIES[S.enemyId]; A = A || PLAYER.attacks[0];
+  const shots = A.shots || 1, S0 = S;
+  for (let k = 0; k < shots; k++){
+    const d1 = rnd(20), d2 = counter ? rnd(20) : 0, d = Math.max(d1, d2);
+    const tot = d + A.toHit, crit = d === 20, who = counter ? 'Contraataque' : A.name === 'Atacar' ? 'Atacas' : A.name + (shots > 1 ? ` (${k+1}/${shots})` : '');
+    const dtxt = counter ? `d20 con ventaja [${d1},${d2}]` : `d20 [${d1}]`;
+    const hit = d !== 1 && (crit || tot >= E.ac);
+    setTimeout(() => { if (S === S0) act(A.fx, hit); }, k*190);
+    if (hit){
+      const r = roll(A.dmg, crit);
+      S.ehp -= r.total; S.enemyFlash = 1;
+      fx('-'+r.total, 'enemy', '#ffc857');
+      log(`${who}: ${dtxt}+${A.toHit} = ${tot} vs CA ${E.ac}. ${crit ? '¡CRÍTICO! ' : ''}Daño ${r.text}.`);
+    } else log(`${who}: ${dtxt}+${A.toHit} = ${tot} vs CA ${E.ac}. Fallas.`);
+  }
   hud();
   if (S.ehp <= 0) return end(true);
   if (!counter) enemyTurn(); else playerTurn();
@@ -764,8 +841,13 @@ function press(lane){
     judge(`¡${kind}! ×${S.dots.length}`, kind === 'Veneno' ? '#9be564' : '#ff6f59'); return;
   }
   if (R.mode === 'block'){
-    if (dt <= D.perfect){ R.stats.parry++; sfx.parry(); const rf = reflect(dice); judge(rf.dmg ? `¡PARRY! ↩${rf.dmg}${rf.saved ? ' (salva)' : ''}` : '¡PARRY!', '#7fe7ff'); }
-    else { R.stats.block++; const r = noteHit(n, dice, true); judge(`Bloqueado −${Math.floor(r.total/2)}`, '#f1ecd2'); sfx.block(); }
+    const ronin = PLAYER.sprite === 'ronin';
+    if (dt <= D.perfect){
+      R.stats.parry++; const rf = reflect(dice);
+      if (ronin){ act('shot', rf.dmg > 0, false); judge(rf.dmg ? `¡PARRY! Disparo ↩${rf.dmg}${rf.saved ? ' (salva)' : ''}` : '¡PARRY! Disparo', '#ffd27a'); }
+      else { sfx.parry(); judge(rf.dmg ? `¡PARRY! ↩${rf.dmg}${rf.saved ? ' (salva)' : ''}` : '¡PARRY!', '#7fe7ff'); }
+    }
+    else { R.stats.block++; const r = noteHit(n, dice, true); judge(`${ronin ? 'Corte' : 'Bloqueado'} −${Math.floor(r.total/2)}`, '#f1ecd2'); ronin ? act('slash', false, true) : sfx.block(); }
   } else {
     if (dt <= D.good){ R.stats.dodge++; judge(dt <= D.perfect ? '¡Esquiva perfecta!' : 'Esquivado', '#9be564'); sfx.dodge(); }
     else { R.stats.fail++; const r = noteHit(n, dice, false); judge(`Rozado −${r.total}`, '#ff6f59'); }
@@ -797,7 +879,7 @@ function deflectShot(){
   if (!n) return;
   n.done = true;
   if (Math.abs(n.t - pos) <= R.D.perfect){
-    R.stats.projOk++; R.stats.deflect++; sfx.parry(); S.projFx.push({at: performance.now()});
+    R.stats.projOk++; R.stats.deflect++; PLAYER.sprite === 'ronin' ? act('slash', false, true) : sfx.parry(); S.projFx.push({at: performance.now()});
     if (E.immune){ judge('¡Devuelta! Sin efecto', '#ffc857'); fx(E.immune, 'enemy', '#a9b8a8'); }
     else { const r = roll(E.proj); S.ehp -= r.total; S.enemyFlash = 1; fx('-' + r.total, 'enemy', '#ffc857'); hud(); judge(`¡Flecha devuelta! −${r.total}`, '#ffc857'); if (S.ehp <= 0) R.killed = true; }
   } else {
@@ -968,6 +1050,44 @@ function knight(x, y, s, t){
   cx.strokeStyle = '#ffc857'; cx.lineWidth = 2.5*s; cx.stroke();
   cx.restore();
 }
+// Ren Kurogane, el Ronin de traje: traje negro, corbata roja, pelo blanco recogido, katana y pistola
+function ronin(x, y, s, t){
+  const bob = Math.sin(t/420)*2*s, A = S.pjAct, e = A ? performance.now() - A.at : 1e9;
+  const slash = A && A.kind === 'slash' && e < 240 ? e/240 : -1, shot = A && A.kind === 'shot' && e < 200 ? e/200 : -1;
+  shadow(x, y, 32*s);
+  cx.save(); cx.translate(x, y - 2*s + bob);
+  cx.fillStyle = '#121418'; cx.fillRect(-11*s, -20*s, 9*s, 20*s); cx.fillRect(2*s, -20*s, 9*s, 20*s);           // piernas
+  cx.fillStyle = '#050607'; cx.fillRect(-13*s, -2*s, 12*s, 3*s); cx.fillRect(1*s, -2*s, 12*s, 3*s);              // zapatos
+  cx.fillStyle = '#16191e'; cx.beginPath(); cx.moveTo(-16*s, -62*s); cx.lineTo(16*s, -62*s); cx.lineTo(13*s, -18*s); cx.lineTo(-13*s, -18*s); cx.closePath(); cx.fill();   // saco
+  cx.fillStyle = '#e9ecef'; cx.beginPath(); cx.moveTo(-5*s, -62*s); cx.lineTo(5*s, -62*s); cx.lineTo(0, -40*s); cx.closePath(); cx.fill();   // camisa
+  cx.fillStyle = '#c0262d'; cx.beginPath(); cx.moveTo(-2*s, -60*s); cx.lineTo(2*s, -60*s); cx.lineTo(3*s, -44*s); cx.lineTo(0, -40*s); cx.lineTo(-3*s, -44*s); cx.closePath(); cx.fill();   // corbata
+  cx.strokeStyle = '#2a2f37'; cx.lineWidth = 1.5*s; cx.beginPath(); cx.moveTo(-5*s, -62*s); cx.lineTo(-9*s, -46*s); cx.moveTo(5*s, -62*s); cx.lineTo(9*s, -46*s); cx.stroke();   // solapas
+  cx.fillStyle = '#d9b48f'; cx.fillRect(-4*s, -68*s, 8*s, 7*s);                                                   // cuello
+  cx.beginPath(); cx.arc(0, -77*s, 11*s, 0, 7); cx.fill();                                                          // cabeza
+  cx.fillStyle = '#eef1f4'; cx.beginPath(); cx.arc(0, -81*s, 11.5*s, Math.PI*1.02, Math.PI*1.98); cx.fill();       // pelo blanco
+  cx.beginPath(); cx.arc(-2*s, -93*s, 4.5*s, 0, 7); cx.fill();                                                      // mono
+  cx.fillStyle = '#1b1f24'; cx.fillRect(1*s, -79*s, 7*s, 2*s);                                                      // ojo
+  // brazo de la pistola (izquierdo de la imagen, apunta al enemigo al disparar)
+  cx.save(); cx.translate(shot >= 0 ? 8*s : -10*s, -57*s); cx.rotate(shot >= 0 ? -1.5 : 0.25);
+  cx.fillStyle = '#23272e'; cx.fillRect(-3.5*s, 0, 7*s, 24*s); cx.strokeStyle = '#3a404a'; cx.lineWidth = 1*s; cx.strokeRect(-3.5*s, 0, 7*s, 24*s);
+  cx.fillStyle = '#d9b48f'; cx.fillRect(-2.5*s, 23*s, 5*s, 4*s);
+  cx.fillStyle = '#6b727d'; cx.fillRect(-2*s, 25*s, 4*s, 12*s); cx.fillStyle = '#4a5059'; cx.fillRect(-2*s, 25*s, -5*s, 4*s);
+  if (shot >= 0 && shot < 0.5){ cx.fillStyle = `rgba(255,214,120,${1 - shot*2})`; cx.beginPath(); cx.moveTo(0, 36*s); cx.lineTo(-7*s, 52*s); cx.lineTo(0, 47*s); cx.lineTo(7*s, 52*s); cx.closePath(); cx.fill(); }
+  cx.restore();
+  // brazo de la katana: reposa hacia arriba; al cortar gira en un arco
+  const ang = slash >= 0 ? -0.9 + 2.6*Math.sin(Math.min(1, slash*1.2)*Math.PI/2) : -0.55;
+  cx.save(); cx.translate(12*s, -56*s); cx.rotate(ang);
+  cx.fillStyle = '#16191e'; cx.fillRect(-3*s, -2*s, 7*s, 20*s); cx.fillStyle = '#d9b48f'; cx.fillRect(-2*s, 17*s, 5*s, 4*s);
+  cx.fillStyle = '#7a1f24'; cx.fillRect(-1.5*s, 13*s, 4*s, 12*s);                                                   // empunadura
+  cx.fillStyle = '#c9a74b'; cx.fillRect(-4*s, 24*s, 9*s, 2*s);                                                      // tsuba
+  cx.strokeStyle = '#e4e9ee'; cx.lineWidth = 3*s; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(0.5*s, 26*s); cx.quadraticCurveTo(4*s, 48*s, 1*s, 70*s); cx.stroke();
+  cx.restore();
+  if (slash >= 0){   // estela del corte
+    cx.strokeStyle = `rgba(230,240,255,${0.7*(1 - slash)})`; cx.lineWidth = 5*s; cx.beginPath(); cx.arc(12*s, -56*s, 66*s, -2.4, -2.4 + 2.6*slash); cx.stroke();
+  }
+  cx.restore();
+}
+const HEROES = {knight: (...a) => knight(...a), ronin};
 function goblin(x, y, s, t){
   const bob = Math.sin(t/300)*3*s;
   shadow(x, y, 30*s);
@@ -1150,13 +1270,14 @@ function draw(t){
   const px = W*0.22, py = H*0.86, ex = W*0.72, ey = H*0.84;
   S.pp = {x: px, y: py, s};
   const pjs = Math.max(0, 1 - (performance.now() - (S.pjSing || 0))/180);
-  knight(px, py + 3*s*pjs, s*(1 + 0.02*pjs), t);
+  HEROES[PLAYER.sprite](px, py + 3*s*pjs, s*(1 + 0.02*pjs), t);
   if (S.enemyFlash > 0){ cx.globalAlpha = 1; S.enemyFlash = Math.max(0, S.enemyFlash - 0.05); }
   S.ep = {x: ex, y: ey, s, kind: ENEMIES[S.enemyId].kind};
   const sing = Math.max(0, 1 - (performance.now() - (S.foeSing || 0))/180);
   SPRITES[S.ep.kind](ex, ey + 4*s*sing, s*(S.enemyFlash > 0.5 ? 1.04 : 1 + 0.025*sing), t);
   cx.restore();
   drawSpells(performance.now(), px + 30*s, py - 74*s, ex, ey - 95*s, s);
+  drawActs(performance.now(), px, py, ex, ey - 90*s, s);
   const now = performance.now();
   S.fx = S.fx.filter(f => now - f.at < 900);
   cx.font = `700 ${Math.round(22*Math.max(s,0.8))}px Cinzel, serif`; cx.textAlign = 'center';
@@ -1260,6 +1381,10 @@ function drawLanes(now){
 // ---- menu de rivales
 $('rivals').innerHTML = Object.entries(ENEMIES).map(([id, E]) =>
   `<label class="rival"><input type="radio" name="rival" value="${id}"><b>${E.name}</b>${E.desc}</label>`).join('');
+$('heroes').innerHTML = Object.entries(PLAYERS).map(([id, P]) =>
+  `<label class="rival"><input type="radio" name="hero" value="${id}"><b>${P.name}</b>${P.desc} PV ${P.hp}, CA ${P.ac}.</label>`).join('');
+function hero(){ return document.querySelector('input[name=hero]:checked')?.value || CFG.hero || 'caballero'; }
+function setHero(id){ const r = document.querySelector(`input[name=hero][value="${id}"]`); if (r) r.checked = true; if (CFG.hero !== id){ CFG.hero = id; saveCfg(); } }
 function rival(){ return document.querySelector('input[name=rival]:checked')?.value || 'golem'; }
 function setRival(id){ const r = document.querySelector(`input[name=rival][value="${id}"]`); if (r) r.checked = true; }
 function showTab(t){
@@ -1292,6 +1417,7 @@ function abortRhythm(){
 $('menuBtn').onclick = () => { audio(); openMenu(); };
 $('resumeBtn').onclick = () => closeMenu();
 $('menu').addEventListener('pointerdown', e => { if (e.target === $('menu')) closeMenu(); });
+$('newBtn').textContent = 'Pelear';
 $('newBtn').onclick = () => { audio(); abortRhythm(); closeMenu(); newGame(); ensureCalm(); };
 // ---- ajustes
 const OPTS = [['optSpeed','speed','outSpeed', v => v.toFixed(2) + 'x'], ['optOffA','offA','outOffA', v => (v > 0 ? '+' : '') + v + ' ms'],
@@ -1360,7 +1486,7 @@ $('volTest').onclick = () => {
   kick(t0, tmp.drums); hat(t0 + 0.11, tmp.drums); snare(t0 + 0.21, tmp.drums);
   synth(mf(45), t0 + sp, 0.35, 'sawtooth', 0.14, tmp.bass, 500);
   [57, 60, 64].forEach(m => synth(mf(m), t0 + 2*sp, 0.4, 'triangle', 0.05, tmp.pad, 1800));
-  [69, 72, 76].forEach((m, i) => singVoice(m, t0 + 3*sp + i*0.12, 0.11, tmp.lead, VOICE_VOL, VOICES.knight));
+  [69, 72, 76].forEach((m, i) => singVoice(m + VOICES[PLAYER.voice].shift, t0 + 3*sp + i*0.12, 0.11, tmp.lead, VOICE_VOL, VOICES[PLAYER.voice]));
   const fp = VOICES[ENEMIES[S.enemyId].kind];
   [69, 72, 76].forEach((m, i) => singVoice(m + fp.shift, t0 + 4*sp + i*0.12, 0.11, tmp.foe, VOICE_VOL, fp));
   synth(1320, t0 + 5*sp, 0.08, 'square', 0.08, tmp.cues);
@@ -1431,13 +1557,13 @@ $('voiceFile').onchange = async e => {
   e.target.value = '';
 };
 $('voiceTest').onclick = () => {
-  audio(); const pf = $('voiceSlot').value === 'pj' ? VOICES.knight : VOICES[ENEMIES[S.enemyId].kind];
+  audio(); const pf = $('voiceSlot').value === 'pj' ? VOICES[PLAYER.voice] : VOICES[ENEMIES[S.enemyId].kind];
   [69,72,76,81,79,76,72,69].forEach((m, i) => singVoice(m + pf.shift, ac.currentTime + 0.05 + i*0.3, 0.28, master, VOICE_VOL, pf));
   $('voiceMsg').textContent = `Suena: ${pf.name}.`;
 };
 $('voiceClear').onclick = () => { vslot().buffers = []; voiceInfo(); };
 syncOpts();
-window.claude?.hot?.snapshot?.(() => S && S.state !== 'end' ? {enemyId:S.enemyId, diffId:S.diffId, php:S.php, ehp:S.ehp, potions:S.potions, turn:S.turn, slots:S.slots} : {});
+window.claude?.hot?.snapshot?.(() => S && S.state !== 'end' ? {enemyId:S.enemyId, diffId:S.diffId, php:S.php, ehp:S.ehp, potions:S.potions, turn:S.turn, slots:S.slots, hero:S.hero, ki:S.ki} : {});
 const start = data => { setRival('golem'); newGame(data && data.enemyId ? data : null); requestAnimationFrame(draw); };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

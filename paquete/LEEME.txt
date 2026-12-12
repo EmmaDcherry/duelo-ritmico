@@ -40,6 +40,11 @@ Reglas
   a poco. Salvacion de Constitucion d20+2 vs CD 14: si la pasas, 3 s; si no, 5 s.
 - Sin recibir dano en toda la secuencia = contraataque con ventaja.
 
+Personajes: menu (Esc) > Duelo > Tu personaje. Caballero (espada y hechizos) o
+Ronin de traje (katana, pistola, pistolas dobles y tecnicas de ki: rafagas de
+5 disparos o 5 cortes). Con el Ronin, bloquear = cortes de katana y el parry
+perfecto = disparo de pistola.
+
 Controles: menu (Esc) > Controles. Puedes cambiar las teclas de las flechas,
 esquivar, devolver flecha y pausa (dos teclas por accion).
 
