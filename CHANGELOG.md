@@ -1,5 +1,23 @@
 # Cambios
 
+## v1.5.0
+- **Nueva invocación «Gata bajo la lluvia»** (1 por duelo). El menú del turno ahora tiene
+  «Invocaciones», con ¡Tamaulipas! y esta.
+  - El escenario se apaga y empieza a llover; tres reflectores barren el escenario y se
+    cierran sobre la cantante, que aparece delante de tu personaje.
+  - Canta alternando al azar sus 4 poses y lanza 6 notas tristes al rival:
+    6d6 con crítico (se duplican los dados: 12d6) de daño psíquico.
+  - Al terminar se va con un **¡PUFF!** de humo.
+  - El rival queda en **Depresión** hasta el final del duelo: una nube de lluvia lo sigue,
+    tira sus salvaciones con desventaja y tú le atacas con ventaja.
+  - Si está en Depresión y le queda un 25 % de vida o menos, cada ronda tira Sabiduría
+    (CD 15, con desventaja): si falla, **se desuscribe del duelo** y se va. Ganas.
+- Su audio es tu propio archivo, no viene con el juego: menú (Esc) > Voces > «Gata bajo la
+  lluvia», con opción de empezar en el segundo que quieras. También vale un gata.mp3 junto al
+  juego, y el lanzador busca cualquier audio con «gata» en el nombre en Documentos, Música,
+  Descargas y Escritorio. Sin audio, canta 8 s con voz sintetizada.
+- Nueva pestaña **Créditos** en el menú.
+
 ## v1.4.2
 - El audio de la invocación ahora suena sin hacer nada: si no lo cargaste en el menú ni hay
   un tamaulipas.mp3 junto al juego, se descarga del repositorio del juego (hace falta internet).

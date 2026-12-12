@@ -45,13 +45,21 @@ Ronin de traje (katana, pistola, pistolas dobles y tecnicas de ki: rafagas de
 5 disparos o 5 cortes). Con el Ronin, bloquear = cortes de katana y el parry
 perfecto = disparo de pistola.
 
-Invocacion: en tu turno, opcion "Invocacion: Tamaulipas" (1 por duelo). Un duende con
+Invocacion: en tu turno, opcion "Invocaciones" > Tamaulipas (1 por duelo). Un duende con
 ametralladora dispara 9 rafagas (9d4, dano verdadero). Puedes cargar tu propio audio
 en el menu (Esc) > Voces > Audio de la invocacion: las rafagas duran lo que dure.
 O deja un archivo llamado tamaulipas.mp3 en esta misma carpeta y se usa solo.
 Si no hay ninguno, el juego descarga el audio de su repositorio (con internet).
 El lanzador tambien lo busca en Escritorio, Descargas y Musica (o en una carpeta
 "tamaulipas" dentro de ellas).
+
+Invocacion "Gata bajo la lluvia" (en Invocaciones, 1 por duelo): bajo los reflectores
+canta y lanza 6 notas tristes (6d6 critico = 12d6). El rival queda en Depresion:
+desventaja en salvaciones y tu atacas con ventaja; si le queda 25% de vida o menos,
+cada ronda puede desuscribirse del duelo (salvacion de Sabiduria CD 15) y ganas.
+Su audio es tu propio archivo: menu (Esc) > Voces, o un gata.mp3 junto al juego.
+El lanzador busca cualquier audio con "gata" en el nombre en Documentos, Musica,
+Descargas y Escritorio. Creditos: menu (Esc) > Creditos.
 
 Controles: menu (Esc) > Controles. Puedes cambiar las teclas de las flechas,
 esquivar, devolver flecha y pausa (dos teclas por accion).

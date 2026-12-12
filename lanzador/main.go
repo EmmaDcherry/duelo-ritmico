@@ -95,9 +95,17 @@ func main() {
 	}
 }
 
-// audio de la invocacion: busca un tamaulipas.* junto al ejecutable, en la carpeta actual,
-// en Escritorio/Descargas/Musica (o en una subcarpeta "tamaulipas" de ellas) y lo copia al lado del juego.
+// audios de las invocaciones: busca junto al ejecutable, en la carpeta actual y en
+// Escritorio/Documentos/Descargas/Musica (o en una subcarpeta con el nombre de la invocacion)
+// y los copia al lado del juego como tamaulipas.<ext> y gata.<ext>.
 func copySummonAudio(dir string) {
+	copyAudio(dir, "tamaulipas", "tamaulipas")
+	copyAudio(dir, "gata", "gata")
+}
+
+var audioExt = map[string]bool{".mp3": true, ".ogg": true, ".wav": true, ".m4a": true, ".opus": true, ".webm": true}
+
+func copyAudio(dir, match, base string) {
 	var places []string
 	if exe, err := os.Executable(); err == nil {
 		places = append(places, filepath.Dir(exe))
@@ -106,18 +114,26 @@ func copySummonAudio(dir string) {
 		places = append(places, wd)
 	}
 	if home, err := os.UserHomeDir(); err == nil {
-		for _, d := range []string{"Escritorio", "Desktop", "Descargas", "Downloads", "Música", "Music", ""} {
-			places = append(places, filepath.Join(home, d), filepath.Join(home, d, "tamaulipas"))
+		for _, d := range []string{"Escritorio", "Desktop", "Documentos", "Documents", "Descargas", "Downloads", "Música", "Music", ""} {
+			places = append(places, filepath.Join(home, d), filepath.Join(home, d, match))
 		}
 	}
-	names := []string{"tamaulipas.mp3", "tamaulipas.ogg", "tamaulipas.wav", "tamaulipas.m4a"}
-	for _, n := range names {
-		os.Remove(filepath.Join(dir, n)) // evita quedarse con una copia vieja
+	for ext := range audioExt {
+		os.Remove(filepath.Join(dir, base+ext)) // evita quedarse con una copia vieja
 	}
 	for _, p := range places {
-		for _, n := range names {
-			if b, err := os.ReadFile(filepath.Join(p, n)); err == nil && len(b) > 0 {
-				os.WriteFile(filepath.Join(dir, n), b, 0o644)
+		entries, err := os.ReadDir(p)
+		if err != nil {
+			continue
+		}
+		for _, e := range entries {
+			name := strings.ToLower(e.Name())
+			ext := filepath.Ext(name)
+			if e.IsDir() || !audioExt[ext] || !strings.Contains(name, match) {
+				continue
+			}
+			if b, err := os.ReadFile(filepath.Join(p, e.Name())); err == nil && len(b) > 0 {
+				os.WriteFile(filepath.Join(dir, base+ext), b, 0o644)
 				return
 			}
 		}

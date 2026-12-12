@@ -57,3 +57,14 @@ Los zips quedan en `dist/`.
 | `paquete/` | Archivos que van dentro de los zips (LEEME, accesos directos). |
 | `scripts/build.sh` | Empaqueta una versión. |
 | `.github/workflows/` | Compilación automática y Releases. |
+
+## Créditos
+
+- Juego: EmmaDcherry. La música de los combates y las voces se generan en el propio juego.
+- Invocación «Gata bajo la lluvia»: sprites de la cantante aportados por EmmaDcherry.
+  Canción «Gata bajo la lluvia», de Rafael Pérez-Botija (popularizada por Rocío Dúrcal);
+  versión interpretada por Ado. El audio no viene con el juego: cada jugador usa su propio archivo.
+- Invocación «¡Tamaulipas!»: audio del meme «Tamaulipas» (YouTube Shorts).
+
+Los derechos de las canciones y audios pertenecen a sus autores. Si eres autor de alguno
+y quieres que se quite, abre un issue.
