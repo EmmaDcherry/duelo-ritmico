@@ -1,5 +1,17 @@
 # Cambios
 
+## v1.3.0
+- **Juez Osario ahora es el jefe final** (PV 95, CA 16): tres ataques (Objeción 20 s,
+  Sentencia 30 s y Veredicto final 1 min), con muchas más flechas, acordes, trampas y
+  martillazos que los demás jefes.
+- Canción original de jefe final: rock duro y rápido (170–205 BPM), menor armónica y
+  frigia dominante. El juez canta con voz grave.
+- **Mazo:** el juez levanta el mazo durante la carga roja y golpea con una onda y
+  «¡ORDEN!»; mientras canta da golpecitos.
+- **Aturdimiento por martillazo:** si no lo esquivas, destello blanco, visión doble,
+  pantalla gris y borrosa, estrellas sobre tu personaje y un pitido. Salvación de
+  Constitución CD 15: 2,5 s si la pasas, 4,5 s si no.
+
 ## v1.2.0
 - **Personajes jugables:** eliges tu personaje en el menú (pestaña Duelo).
 - Nuevo personaje original, **Ren Kurogane, el Ronin de traje** (PV 72, CA 15): traje negro,

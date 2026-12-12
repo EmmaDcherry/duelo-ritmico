@@ -165,9 +165,11 @@ const ENEMIES = {
     desc:'Goth con voz cantada. En Hard caen 2 flechas a la vez; en Impossible, hasta 3. «Grito de ultratumba» dura 1 min. Sus gritos aturden: si no los esquivas, todo se vuelve negro y borroso. Inmune a flechas devueltas. Resiste el fuego y el rayo.',
     attacks:[{name:'Lamento', secs:20, dice:'1d4+1', holdDice:'2d4+2', holdP:0.16, multi:true, scream:true},
              {name:'Grito de ultratumba', secs:60, dice:'1d4+1', holdDice:'2d4+2', holdP:0.14, phases:true, multi:true, scream:true}]},
-  juez: {name:'Juez Osario', hp:55, ac:15, toHit:7, normal:'2d8+4', kind:'judge', style:'chip', unblock:'2d6+4', save:3, dot:'Veneno', proj:'1d6+2', desc:'Jefe chiptune de 8 bits. «Veredicto final» de 1 min.',
-    attacks:[{name:'Veredicto final', secs:60, dice:'1d4+1', holdDice:'2d4+2', holdP:0.12, phases:true},
-             {name:'Objeción', secs:20, dice:'1d4+2', holdDice:'2d4+2', holdP:0.10}]}
+  juez: {name:'Juez Osario', hp:95, ac:16, toHit:8, normal:'2d8+5', kind:'judge', style:'juicio', unblock:'2d6+4', save:4, dot:'Sangrado', proj:'1d6+2', gavel:true,
+    desc:'JEFE FINAL. Rock duro y rápido con voz grave. Golpea con el mazo: si no esquivas el martillazo quedas aturdido. Más flechas, más trampas y más martillazos que nadie.',
+    attacks:[{name:'Objeción', secs:20, dice:'1d4+2', holdDice:'2d4+2', holdP:0.10, boss:true, multi:true},
+             {name:'Sentencia', secs:30, dice:'1d4+2', holdDice:'2d4+3', holdP:0.12, boss:true, multi:true},
+             {name:'Veredicto final', secs:60, dice:'1d4+2', holdDice:'2d6+2', holdP:0.12, phases:true, boss:true, multi:true}]}
 };
 const DIFF = {
   hard:{name:'Hard', travel:720, perfect:45, good:90, bad:135, sub:2, dens:0.55, traps:0.25, chords:0.10},
@@ -230,6 +232,17 @@ STYLES.goth = {name:'goth', bpm:{hard:[118,136], imp:[150,172]}, keys:[50,52,53,
 DRUMS.goth = {low:[['x.......x.......','........x.......','x...x...x...x...'], ['x.....x.........','........x.......','x.x.x.x.x.x.x.x.']],
               mid:[['x.......x.x.....','....x.......x...','x.x.x.x.x.x.x.x.'], ['x...x...x...x...','....x.......x...','..x...x...x...x.']],
               high:[['x.x.x.x.x.x.x.x.','....x.......x...','xxxxxxxxxxxxxxxx'], ['xxxxxxxxxxxxxxxx','....x.......x...','x.x.x.x.x.x.x.x.']]};
+// jefe final: rock duro y rapido, menor armonica / frigia dominante, bajo en corcheas, golpes de mazo
+STYLES.juicio = {name:'rock de juicio final', bpm:{hard:[168,182], imp:[190,206]}, keys:[50,51,52,53], lead:'sawtooth', leadOct:12, calmBpm:[72,80], walk:false,
+  bass:'eighths', octave:0.18, chromatic:0.5, pad:true, drums:'juicio', kit:'std', bassWave:'sawtooth', bassVol:0.15, bassCut:800, leadVol:0.08, leadCut:2600,
+  modes:[
+    {name:'menor armónica', scale:[0,2,3,5,7,8,11], progs:[[[0,'m'],[8,'maj'],[5,'m'],[7,'maj']], [[0,'m'],[10,'maj'],[8,'maj'],[7,'maj']], [[0,'m'],[5,'m'],[1,'maj'],[7,'maj']]]},
+    {name:'frigia dominante', scale:[0,1,4,5,7,8,10], progs:[[[0,'maj'],[1,'maj'],[10,'m'],[0,'maj']], [[0,'maj'],[8,'maj'],[1,'maj'],[0,'maj']]]},
+    {name:'menor natural', scale:[0,2,3,5,7,8,10], progs:[[[0,'m'],[8,'maj'],[3,'maj'],[10,'maj']], [[0,'m'],[3,'maj'],[10,'maj'],[5,'m']]]}
+  ]};
+DRUMS.juicio = {low:[['x.x...x.x.x...x.','....x.......x...','x.x.x.x.x.x.x.x.'], ['x...x.x...x.x...','....x.......x...','x.x.x.x.x.x.x.x.']],
+                mid:[['x.xxx.x.x.xxx.x.','....x.......x...','x.x.x.x.x.x.x.x.'], ['xx..x.xxxx..x.x.','....x..x....x...','xxxxxxxxxxxxxxxx']],
+                high:[['xxxxxxxxxxxxxxxx','....x.......x...','x.x.x.x.x.x.x.x.'], ['xxxxxxxxxxxxxxxx','..x...x...x...x.','xxxxxxxxxxxxxxxx']]};
 const NOTE_NAMES = ['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','La♭','La','Si♭','Si'];
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const rint = (a, b) => a + Math.floor(Math.random()*(b - a + 1));
@@ -368,7 +381,7 @@ const VOICES = {
   ronin:   {name:'Ronin de traje', shift:-5,  form:0.82, vib:4.0, depth:0.010, wave:'sawtooth', slot:'pj'},
   goblin:  {name:'Duende',         shift:5,   form:1.3,  vib:7.5, depth:0.022, wave:'sawtooth', slot:'rival'},
   golem:   {name:'Gólem',          shift:-12, form:0.68, vib:3.2, depth:0.010, wave:'sawtooth', slot:'rival'},
-  judge:   {name:'Juez Osario',    shift:0,   form:1.0,  vib:0,   depth:0,     wave:'square',   slot:'rival', gain:0.65},
+  judge:   {name:'Juez Osario',    shift:-12, form:0.64, vib:3.0, depth:0.008, wave:'sawtooth', slot:'rival', gain:1.05},
   dummy:   {name:'Muñeco',         shift:3,   form:1.22, vib:6.2, depth:0.016, wave:'triangle', slot:'rival', gain:1.15},
   banshee: {name:'Banshee',        shift:5,   form:1.12, vib:5.5, depth:0.018, wave:'sawtooth', slot:'rival'}
 };
@@ -435,6 +448,7 @@ function stepFn(tr, s, t){
   if (e.charge) chargeSfx(t, e.charge*d, G.cues);
   if (e.pad) e.pad.forEach(n => synth(mf(n), t, d*16, 'square', 0.022, G.pad, 1300));
   if (e.slam === 2) screamSfx(t, G.cues);
+  else if (e.slam === 3){ kick(t, G.cues); tone(70, t, 0.5, 'sine', 0.9, G.cues, 35); noise(t, 0.08, 0.9, 'highpass', 1800, G.cues); noise(t, 0.6, 0.5, 'lowpass', 900, G.cues); tone(330, t, 0.25, 'square', 0.12, G.cues, 300); }
   else if (e.slam){ kick(t, G.cues); noise(t, 0.35, 0.4, 'lowpass', 1200, G.cues); }
   if (e.twang){ tone(320, t, 0.14, 'triangle', 0.2, G.cues, 140); noise(t, 0.09, 0.22, 'bandpass', 3200, G.cues); }
   if (e.kick) chip ? tone(140, t, 0.09, 'square', 0.22, o, 45) : kick(t, o);
@@ -455,6 +469,7 @@ function stepFn(tr, s, t){
 }
 // ---------- Compositor aleatorio: musica + chart a partir de la misma melodia ----------
 function makeSong(atk, D, diffId, style, key){
+  if (atk.boss) D = {...D, dens: Math.min(0.78, D.dens*1.35), traps: D.traps*1.35, chords: D.chords*1.5};
   const mode = pick(style.modes), prog = pick(mode.progs), sc = mode.scale, L = sc.length;
   const bpm = rint(...style.bpm[diffId]), beat = 60000/bpm, stepMs = beat/4;
   const bars = Math.max(4, Math.round(atk.secs*1000/(beat*4)));
@@ -481,7 +496,7 @@ function makeSong(atk, D, diffId, style, key){
   let A = null, B = null, deg = 0;
   // inbloqueables: al final de algunas frases se deja medio compas sin melodia y ahi cae el golpe
   const phrases = Math.floor(bars/4), dodges = [];
-  const want = phrases < 2 ? 0 : Math.max(1, Math.round((phrases - 1)*(diffId === 'imp' ? 0.5 : 0.34)));
+  const want = phrases < 2 ? 0 : Math.max(1, Math.round((phrases - 1)*(diffId === 'imp' ? 0.5 : 0.34)*(atk.boss ? 1.6 : 1)));
   const cand = Array.from({length: Math.max(0, phrases - 1)}, (_, i) => (i+1)*4 + 3).filter(b => b < bars);
   const dodgeBars = new Set(); while (dodgeBars.size < Math.min(want, cand.length)) dodgeBars.add(pick(cand));
   for (let b = 0; b < bars; b++){
@@ -518,7 +533,7 @@ function makeSong(atk, D, diffId, style, key){
       run.forEach((n, k) => n.midi = top - k);
     }
     mel.push(...barMel);
-    if (ph === 3 && dodgeBars.has(b)){ ev[base+9].charge = 3; ev[base+12].slam = atk.scream ? 2 : 1; dodges.push(base+12); }
+    if (ph === 3 && dodgeBars.has(b)){ ev[base+9].charge = 3; ev[base+12].slam = atk.scream ? 2 : atk.boss ? 3 : 1; dodges.push(base+12); }
     else if (ph === 3) mel.push({abs: base + 8, midi: degMidi(nearestDeg(root)), inten, cadence:true});
   }
   // duraciones y notas largas
@@ -542,7 +557,7 @@ function makeSong(atk, D, diffId, style, key){
     const len = n.hold ? n.len*stepMs : 0;
     // acordes: varias flechas a la vez (la Banshee los usa mucho en dificultades altas)
     const onBeat = atk.multi ? n.abs%4 === 0 : n.abs%16 === 0;
-    const cp = atk.multi ? (diffId === 'imp' ? 0.42 : 0.2) : D.chords;
+    const cp = atk.multi ? (diffId === 'imp' ? 0.42 : 0.2)*(atk.boss ? 1.25 : 1) : D.chords;
     const want = !n.hold && onBeat && Math.random() < cp*n.inten ? (atk.multi && diffId === 'imp' && Math.random() < 0.4 ? 2 : 1) : 0;
     const extra = [], free = [0,1,2,3].filter(l => l !== lane && bz[l] <= t - stepMs*0.9);
     while (extra.length < want && free.length) extra.push(free.splice(Math.floor(Math.random()*free.length), 1)[0]);
@@ -596,7 +611,7 @@ function newGame(data){
   const E = ENEMIES[eid];
   const ST = STYLES[E.style], ckey = pick(ST.keys), cmode = pick(ST.modes);
   cv.style.filter = '';
-  S = {hero: hid, ki: data?.ki ?? KI, actFx: [], pjAct: null, slots: data?.slots ? {...data.slots} : {...SLOTS}, spellFx: [], dots: [], projFx: [], stun: null, foeSing: 0, key: ckey, calm: {key: ckey + 12, prog: pick(cmode.progs), bpm: rint(...ST.calmBpm)}, enemyId:eid, diffId:did, php: data?.php ?? PLAYER.hp, ehp: data?.ehp ?? E.hp, potions: data?.potions ?? 3,
+  S = {gavelAt: 0, windup: 0, hero: hid, ki: data?.ki ?? KI, actFx: [], pjAct: null, slots: data?.slots ? {...data.slots} : {...SLOTS}, spellFx: [], dots: [], projFx: [], stun: null, foeSing: 0, key: ckey, calm: {key: ckey + 12, prog: pick(cmode.progs), bpm: rint(...ST.calmBpm)}, enemyId:eid, diffId:did, php: data?.php ?? PLAYER.hp, ehp: data?.ehp ?? E.hp, potions: data?.potions ?? 3,
        turn: data?.turn ?? 0, state:'player', rh:null, fx:[], shake:0, enemyFlash:0};
   $('ename').textContent = E.name;
   $('status').textContent = `${E.name} · ${DIFF[did].name}`;
@@ -869,7 +884,7 @@ function spaceDodge(){
   const n = R.ch.notes.find(n => (n.dodge || n.proj) && !n.done && Math.abs(n.t - pos) <= R.D.bad + (n.dodge ? 40 : 0));
   if (!n) return;
   n.done = true; sfx.dodge();
-  if (n.dodge){ R.stats.space++; judge(R.A.scream ? '¡Grito esquivado!' : '¡Inbloqueable esquivado!', '#9be564'); }
+  if (n.dodge){ R.stats.space++; judge(R.A.scream ? '¡Grito esquivado!' : ENEMIES[S.enemyId].gavel ? '¡Martillazo esquivado!' : '¡Inbloqueable esquivado!', '#9be564'); }
   else { R.stats.projOk++; judge('Flecha esquivada', '#9be564'); }
 }
 function deflectShot(){
@@ -913,6 +928,7 @@ function updateRhythm(){
   for (const n of R.ch.foe) if (!n.done && pos >= n.t){ n.done = true; R.foeLit[n.lane] = nowT + Math.max(140, n.len); S.foeSing = nowT; }
   for (const n of R.ch.notes){
     if (n.dodge && R.A.scream && !n.yell && pos >= n.t - 20){ n.yell = true; S.screamAt = nowT; S.shake = Math.max(S.shake, 0.7); }
+    if (n.dodge && ENEMIES[S.enemyId].gavel && !n.yell && pos >= n.t - 20){ n.yell = true; S.gavelAt = nowT; S.shake = Math.max(S.shake, 1); }
     if (n.proj){
       if (!n.done && pos > n.t + R.D.bad){
         n.done = true; R.stats.fail++;
@@ -925,7 +941,13 @@ function updateRhythm(){
       if (!n.done && pos > n.t + R.D.bad + 40){
         n.done = true; R.stats.fail++;
         const r = roll(ENEMIES[S.enemyId].unblock); R.stats.dmg += r.total; hurt(r.total, null);
-        if (R.A.scream){
+        if (ENEMIES[S.enemyId].gavel){
+          const d = rnd(20), ok = d + 2 >= 15, dur = ok ? 2500 : 4500;
+          S.stun = {dur, left: dur, type:'mazo'}; R.stats.stun++;
+          if (ac){ const t = ac.currentTime; tone(3400, t, Math.min(2.5, dur/1000), 'sine', 0.05, sfxBus, 3200); }
+          judge(`¡Martillazo! Aturdido −${r.total}`, '#ffd27a');
+          log(`El mazo te aturde: salvación de Constitución d20 [${d}]+2 = ${d+2} vs CD 15 → ${dur/1000} s viendo doble.`);
+        } else if (R.A.scream){
           // salvacion de Constitucion: d20 + 2 contra CD 14. Si la pasas, 3 s de aturdimiento; si no, 5 s
           const d = rnd(20), ok = d + 2 >= 14, dur = ok ? 3000 : 5000;
           S.stun = {dur, left: dur}; R.stats.stun++;
@@ -1139,12 +1161,24 @@ function judgeSprite(x, y, s, t){
   for (let i = -2; i <= 2; i++) cx.fillRect((i*4.5 - 1)*s, -138*s, 2*s, 7*s);
   cx.fillStyle = '#ffc857'; cx.globalAlpha = 0.5 + 0.5*Math.sin(t/300);
   cx.fillRect(-10*s, -163*s, 3*s, 3*s); cx.fillRect(8*s, -163*s, 3*s, 3*s); cx.globalAlpha = 1;
-  // brazo con mazo
-  cx.save(); cx.translate(30*s, -108*s); cx.rotate(-0.5 + sway);
+  // brazo con mazo: sube durante la carga roja, baja de golpe en el martillazo y da golpecitos al cantar
+  const ge = performance.now() - (S.gavelAt || -1e9), tap = Math.max(0, 1 - (performance.now() - (S.foeSing || 0))/140);
+  let ga = -0.5 + sway + 0.35*tap;
+  if (S.windup > 0) ga = -0.5 - 1.7*S.windup;
+  if (ge >= 0 && ge < 450) ga = ge < 70 ? -2.2 + 3.3*(ge/70) : 1.1 - 1.6*((ge - 70)/380);
+  cx.save(); cx.translate(30*s, -108*s); cx.rotate(ga);
   cx.strokeStyle = '#f4f1e6'; cx.lineWidth = 4*s; cx.beginPath(); cx.moveTo(0,0); cx.lineTo(26*s,-6*s); cx.stroke();
   cx.strokeStyle = '#7a5232'; cx.lineWidth = 4*s; cx.beginPath(); cx.moveTo(24*s,-4*s); cx.lineTo(30*s,-34*s); cx.stroke();
   cx.fillStyle = '#5a3a22'; cx.fillRect(18*s, -46*s, 26*s, 14*s); cx.fillStyle = '#7a5232'; cx.fillRect(18*s, -46*s, 26*s, 4*s);
   cx.restore();
+  // onda del martillazo sobre el estrado
+  if (ge >= 60 && ge < 700){
+    const k = (ge - 60)/640;
+    cx.strokeStyle = `rgba(255,214,120,${0.9*(1 - k)})`; cx.lineWidth = (6 - 4*k)*s;
+    for (const r of [1, 0.65]){ cx.beginPath(); cx.ellipse(52*s, -60*s - bob, (20 + 150*k*r)*s, (6 + 40*k*r)*s, 0, 0, 7); cx.stroke(); }
+    cx.font = `900 ${Math.round(30*s)}px Cinzel, serif`; cx.fillStyle = `rgba(255,214,120,${1 - k})`; cx.textAlign = 'center';
+    cx.fillText('¡ORDEN!', 0, -215*s - 20*s*k);
+  }
   cx.restore();
 }
 function dummy(x, y, s, t){
@@ -1259,6 +1293,10 @@ function draw(t){
   if (S.stun){
     if (!S.paused) S.stun.left -= fdt;
     const q = 1 - Math.max(0, S.stun.left)/S.stun.dur, k = 1 - q*q;     // se queda oscuro al principio y luego aclara
+    if (S.stun.type === 'mazo'){   // destello blanco que se apaga, luego borroso y sin color
+      const fl = Math.max(0, 1 - q/0.15);
+      cv.style.filter = k > 0.01 ? `blur(${(6*k).toFixed(1)}px) brightness(${(1 + 1.6*fl).toFixed(2)}) grayscale(${(0.85*k).toFixed(2)}) contrast(${(1 - 0.35*k).toFixed(2)})` : '';
+    } else
     cv.style.filter = k > 0.01 ? `blur(${(9*k).toFixed(1)}px) brightness(${(1 - 0.92*k).toFixed(2)}) saturate(${(1 - 0.7*k).toFixed(2)})` : '';
     if (S.stun.left <= 0){ S.stun = null; cv.style.filter = ''; }
   }
@@ -1290,6 +1328,12 @@ function draw(t){
   // el grito de la Banshee se ve por encima de las flechas: cabeza y boca enormes
   const skk = S.ep && S.ep.kind === 'banshee' ? screamK() : 0;
   if (skk > 0.02){ cx.save(); cx.globalAlpha = Math.min(1, skk*1.3); banshee(ex, ey, s, t); cx.restore(); }
+  if (S.stun && S.stun.type === 'mazo' && S.pp){
+    const k = Math.max(0, S.stun.left)/S.stun.dur, now2 = performance.now();
+    cx.save(); cx.globalAlpha = 0.35*k; cx.drawImage(cv, 0, 0, cv.width, cv.height, 14*k*Math.sin(now2/90), 6*k*Math.cos(now2/120), W, H); cx.restore();
+    cx.fillStyle = '#ffd27a'; cx.font = `700 ${Math.round(16*S.pp.s)}px Rubik, sans-serif`; cx.textAlign = 'center';
+    for (let i = 0; i < 3; i++){ const a = now2/300 + i*2.1; cx.fillText('★', S.pp.x + Math.cos(a)*22*S.pp.s, S.pp.y - 104*S.pp.s + Math.sin(a)*6*S.pp.s); }
+  }
   if (S.dots.length && S.pp){
     const kind = ENEMIES[S.enemyId].dot, left = 10 - Math.min(...S.dots.map(d => d.ticks));
     cx.font = '700 15px Rubik, sans-serif'; cx.textAlign = 'center'; cx.fillStyle = kind === 'Veneno' ? '#9be564' : '#ff6f59';
@@ -1310,7 +1354,8 @@ function drawLanes(now){
   const speed = ((down ? ry : H - ry) + r)/(R.D.travel / CFG.speed);
   const chargeMs = Math.max(2*R.ch.beat, R.D.travel/CFG.speed);
   const nd = R.ch.notes.find(n => n.dodge && !n.done && n.t - pos > -80 && n.t - pos < chargeMs);
-  if (nd) drawCharge(Math.min(1, 1 - (nd.t - pos)/chargeMs), now);
+  S.windup = nd ? Math.min(1, 1 - (nd.t - pos)/chargeMs) : 0;
+  if (nd) drawCharge(S.windup, now);
   drawShots(R, pos, now);
   cx.fillStyle = 'rgba(255,255,255,.04)';
   for (let l = 0; l < 4; l++) cx.fillRect(x0 + l*lw + 4, 0, lw - 8, H);
@@ -1349,7 +1394,7 @@ function drawLanes(now){
       cx.fillStyle = 'rgba(255,59,48,.88)'; cx.fillRect(x0 + 2, y - r*0.34, lw*4 - 4, r*0.68);
       cx.strokeStyle = '#ffd0cc'; cx.lineWidth = 2; cx.strokeRect(x0 + 2, y - r*0.34, lw*4 - 4, r*0.68);
       cx.font = `800 ${Math.round(r*0.5)}px Rubik, sans-serif`; cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-      cx.fillText((R.A.scream ? 'GRITO · ' : '') + keyOf('dodge').toUpperCase(), x0 + lw*2, y + 1); cx.textBaseline = 'alphabetic';
+      cx.fillText((R.A.scream ? 'GRITO · ' : ENEMIES[S.enemyId].gavel ? 'MAZO · ' : '') + keyOf('dodge').toUpperCase(), x0 + lw*2, y + 1); cx.textBaseline = 'alphabetic';
       continue;
     }
     if ((y - ry)*dir < -r*0.8) continue;
