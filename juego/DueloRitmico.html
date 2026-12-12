@@ -144,6 +144,11 @@ input[type=file]{font-size:14px;color:var(--dim)}
       <div class="row"><label for="voiceBase">Nota de la muestra</label><select id="voiceBase"></select><span></span></div>
       <div class="cal"><button id="voiceTest" type="button">Probar voz</button><button id="voiceClear" type="button">Usar voz sintetizada</button></div>
       <p id="voiceMsg" class="hint">Usando la voz sintetizada.</p>
+      <h3>Audio de la invocación ¡Tamaulipas!</h3>
+      <p class="hint">El duende dispara durante lo que dure este audio (de 2,5 a 20 s). Sin audio, dispara 4 s con el sonido de la ametralladora. El archivo se guarda solo en este equipo y no forma parte del juego publicado: usa un audio que tengas permiso de usar.</p>
+      <div class="row"><label for="sumFile">Archivo de audio</label><input type="file" id="sumFile" accept="audio/*"><span></span></div>
+      <div class="cal"><button id="sumTest" type="button">Probar audio</button><button id="sumClear" type="button">Quitar audio</button></div>
+      <p id="sumMsg" class="hint">Sin audio: 4 s de ráfagas.</p>
       <p class="hint">Las muestras solo viven en este navegador y se borran al recargar. Si usas voces de FNF u otro juego, que sea solo para pruebas privadas: no las incluyas en un juego que publiques.</p>
     </section>
     <p class="hint" style="text-align:right;margin-top:14px">Duelo Rítmico · versión <span id="gameVer">dev</span></p>
@@ -284,6 +289,22 @@ const TECHS = {
   cortes:   {name:'Ráfaga de cortes',   cost:1, n:5, toHit:7, dmg:'1d8+3', fx:'slash', info:'5 cortes de katana · +7 para impactar · 1d8+3 cada uno'}
 };
 const KI = 2;   // puntos de ki por duelo
+// invocacion especial: un duende alto con ametralladora dispara rafagas mientras dura su audio
+const SUMMON = {name:'¡Tamaulipas!', dice:'9d4', uses:1, defaultMs:4000};
+// audio de la invocacion cargado por el jugador: se guarda solo en este equipo (IndexedDB)
+const SUMMON_AUDIO = {bytes:null, buffer:null, name:''};
+const IDB = {
+  db: null,
+  open(){ return this.db ? Promise.resolve(this.db) : new Promise((res, rej) => { const r = indexedDB.open('duelo-ritmico', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error); }); },
+  async run(mode, fn){ const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('files', mode), q = fn(tx.objectStore('files')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); },
+  get(k){ return this.run('readonly', st => st.get(k)); }, put(k, v){ return this.run('readwrite', st => st.put(v, k)); }, del(k){ return this.run('readwrite', st => st.delete(k)); }
+};
+async function summonBuffer(){
+  if (SUMMON_AUDIO.buffer || !SUMMON_AUDIO.bytes) return SUMMON_AUDIO.buffer;
+  try { SUMMON_AUDIO.buffer = await ac.decodeAudioData(SUMMON_AUDIO.bytes.slice(0)); } catch(e){ SUMMON_AUDIO.buffer = null; }
+  return SUMMON_AUDIO.buffer;
+}
 let PLAYER = PLAYERS.caballero;
 const LANE_COL = ['#ff7eb6','#7fe7ff','#9be564','#ffc857'];
 const LANE_ROT = [-Math.PI/2, Math.PI, 0, Math.PI/2];
@@ -357,6 +378,7 @@ const sfx = {
   missile(dl){ const t=ac.currentTime+dl; tone(700,t,0.25,'sine',0.14,null,1600); tone(1400,t+0.02,0.2,'triangle',0.06,null,2600); },
   gun(){ const t=ac.currentTime; noise(t,0.09,0.9,'highpass',1400); tone(150,t,0.12,'square',0.3,null,45); noise(t+0.01,0.3,0.25,'lowpass',700); },
   katana(){ const t=ac.currentTime; noise(t,0.16,0.4,'bandpass',4200); tone(2900,t+0.02,0.22,'sine',0.06,null,1900); },
+  mg(){ const t=ac.currentTime; for (let i = 0; i < 6; i++){ noise(t + i*0.055, 0.05, 0.55, 'highpass', 1200); tone(120, t + i*0.055, 0.05, 'square', 0.12, null, 60); } },
   sword(){ const t=ac.currentTime; noise(t,0.1,0.3,'highpass',3000); tone(880,t,0.15,'sawtooth',0.08,null,300); }
 };
 function synth(f, t, dur, type, vol, out, cut){
@@ -611,7 +633,8 @@ function newGame(data){
   const E = ENEMIES[eid];
   const ST = STYLES[E.style], ckey = pick(ST.keys), cmode = pick(ST.modes);
   cv.style.filter = '';
-  S = {gavelAt: 0, windup: 0, hero: hid, ki: data?.ki ?? KI, actFx: [], pjAct: null, slots: data?.slots ? {...data.slots} : {...SLOTS}, spellFx: [], dots: [], projFx: [], stun: null, foeSing: 0, key: ckey, calm: {key: ckey + 12, prog: pick(cmode.progs), bpm: rint(...ST.calmBpm)}, enemyId:eid, diffId:did, php: data?.php ?? PLAYER.hp, ehp: data?.ehp ?? E.hp, potions: data?.potions ?? 3,
+  if (S && S.sum && S.sum.src){ try { S.sum.src.stop(); } catch(e){} }
+  S = {summon: data?.summon ?? SUMMON.uses, sum: null, gavelAt: 0, windup: 0, hero: hid, ki: data?.ki ?? KI, actFx: [], pjAct: null, slots: data?.slots ? {...data.slots} : {...SLOTS}, spellFx: [], dots: [], projFx: [], stun: null, foeSing: 0, key: ckey, calm: {key: ckey + 12, prog: pick(cmode.progs), bpm: rint(...ST.calmBpm)}, enemyId:eid, diffId:did, php: data?.php ?? PLAYER.hp, ehp: data?.ehp ?? E.hp, potions: data?.potions ?? 3,
        turn: data?.turn ?? 0, state:'player', rh:null, fx:[], shake:0, enemyFlash:0};
   $('ename').textContent = E.name;
   $('status').textContent = `${E.name} · ${DIFF[did].name}`;
@@ -653,8 +676,30 @@ function playerTurn(){
       log(`Bebes una poción: +${r.total} PV (${r.text}).`); fx('+'+r.total, 'player', '#9be564'); enemyTurn();
     }, false, S.potions <= 0 || S.php >= PLAYER.hp],
     PLAYER.magic === 'ki' ? [`Técnicas de ki (${S.ki})`, techMenu, true, S.ki <= 0]
-                          : [`Hechizos (${S.slots[1] + S.slots[3]})`, spellMenu, true, S.slots[1] + S.slots[3] <= 0]
+                          : [`Hechizos (${S.slots[1] + S.slots[3]})`, spellMenu, true, S.slots[1] + S.slots[3] <= 0],
+    [`Invocación: ${SUMMON.name} (${S.summon})`, summon, true, S.summon <= 0]
   ]);
+}
+// el duende entra por la izquierda, se planta delante de ti, dispara rafagas durante el audio y sale volando
+async function summon(){
+  const E = ENEMIES[S.enemyId], S0 = S;
+  S.summon--; S.state = 'casting'; setCmds(`${SUMMON.name}…`, []);
+  audio(); const buf = await summonBuffer();
+  if (S !== S0) return;
+  const total = buf ? Math.min(20000, Math.max(2500, buf.duration*1000)) : SUMMON.defaultMs;
+  const entry = 700, win = Math.max(1800, total - entry), rolls = Array.from({length: 9}, () => rnd(4)), sum = rolls.reduce((a, b) => a + b, 0);
+  const bursts = rolls.map((v, i) => entry + (i + 0.5)*win/9);
+  S.sum = {at: performance.now(), entry, win, bursts, exit: 900};
+  if (buf){ const src = ac.createBufferSource(); src.buffer = buf; src.connect(sfxBus); src.start(); S.sum.src = src; }
+  log(`Invocación ${SUMMON.name}: un duende con ametralladora dispara 9 ráfagas. 9d4 [${rolls.join(',')}] = ${sum} de daño verdadero (ignora inmunidades y resistencias).`);
+  bursts.forEach((tm, i) => setTimeout(() => {
+    if (S !== S0) return;
+    S.ehp -= rolls[i]; S.enemyFlash = 1; fx('-' + rolls[i], 'enemy', '#c8ff7a'); hud(); if (ac) sfx.mg();
+  }, tm));
+  setTimeout(() => {
+    if (S !== S0 || S.state !== 'casting') return;
+    if (S.ehp <= 0) return end(true); enemyTurn();
+  }, entry + win + 900);
 }
 function techMenu(){
   setCmds(`Técnicas de ki · te quedan ${S.ki} punto(s). Cada ráfaga cuesta 1 y son 5 ataques seguidos, cada uno con su tirada contra CA ${ENEMIES[S.enemyId].ac}.`, [
@@ -1057,6 +1102,68 @@ function scene(t){
   cx.fillStyle = '#3a2f22'; cx.beginPath(); cx.ellipse(W*0.5, H*0.8, W*0.48, H*0.13, 0, 0, 7); cx.fill();
 }
 function shadow(x, y, w){ cx.fillStyle = 'rgba(0,0,0,.35)'; cx.beginPath(); cx.ellipse(x, y, w, w*0.22, 0, 0, 7); cx.fill(); }
+// Duende de la invocacion: alto, flaco y verde, orejas largas de duende, nariz ganchuda,
+// ojitos negros, turbante blanco con gema roja, capa blanca, chaleco con canana y ametralladora
+function summonGoblin(x, y, s, t, firing, flying){
+  const bob = flying ? 0 : Math.sin(t/260)*2*s, cape = Math.sin(t/180)*6*s + (flying ? 14*s : 0);
+  if (!flying) shadow(x, y, 30*s);
+  cx.save(); cx.translate(x, y + bob);
+  cx.fillStyle = '#f2f2ee'; cx.beginPath(); cx.moveTo(-14*s, -118*s); cx.quadraticCurveTo(-40*s - cape, -60*s, -34*s - cape*1.4, -6*s); cx.lineTo(4*s, -8*s); cx.lineTo(10*s, -118*s); cx.closePath(); cx.fill();   // capa
+  cx.strokeStyle = '#c9c9c2'; cx.lineWidth = 1.5*s; cx.stroke();
+  cx.fillStyle = '#7a6a48'; cx.fillRect(-9*s, -46*s, 7*s, 42*s); cx.fillRect(3*s, -46*s, 7*s, 42*s);                 // pantalon
+  cx.fillStyle = '#3b2c1c'; cx.fillRect(-11*s, -6*s, 11*s, 6*s); cx.fillRect(2*s, -6*s, 12*s, 6*s);                   // botas
+  cx.fillStyle = '#5c8f2e'; cx.fillRect(-10*s, -112*s, 20*s, 68*s);                                                    // torso flaco
+  cx.fillStyle = '#3f4a2a'; cx.fillRect(-11*s, -108*s, 22*s, 46*s);                                                    // chaleco
+  cx.strokeStyle = '#c9a74b'; cx.lineWidth = 4*s; cx.beginPath(); cx.moveTo(-10*s, -106*s); cx.lineTo(10*s, -66*s); cx.stroke();   // canana
+  cx.fillStyle = '#e8c45a'; for (let i = 0; i < 5; i++) cx.fillRect((-8 + i*4)*s, (-103 + i*8)*s, 2*s, 4*s);
+  cx.fillStyle = '#5c8f2e'; cx.fillRect(-4*s, -124*s, 8*s, 14*s);                                                      // cuello largo
+  // cabeza alargada con orejas de duende y nariz ganchuda
+  cx.beginPath(); cx.ellipse(0, -140*s, 13*s, 19*s, 0, 0, 7); cx.fill();
+  cx.beginPath(); cx.moveTo(-11*s, -142*s); cx.lineTo(-38*s, -150*s); cx.lineTo(-12*s, -132*s); cx.moveTo(11*s, -142*s); cx.lineTo(38*s, -150*s); cx.lineTo(12*s, -132*s); cx.fill();
+  cx.fillStyle = '#4c7a24'; cx.beginPath(); cx.moveTo(8*s, -140*s); cx.quadraticCurveTo(22*s, -136*s, 14*s, -126*s); cx.lineTo(8*s, -130*s); cx.fill();
+  cx.fillStyle = '#0b0d0c'; cx.beginPath(); cx.arc(-4*s, -142*s, 2.6*s, 0, 7); cx.arc(7*s, -142*s, 2.6*s, 0, 7); cx.fill();   // ojitos negros
+  cx.strokeStyle = '#0b0d0c'; cx.lineWidth = 1.6*s; cx.beginPath(); cx.moveTo(-6*s, -128*s); cx.quadraticCurveTo(2*s, -123*s, 9*s, -128*s); cx.stroke();   // sonrisa
+  cx.fillStyle = '#ffffff'; cx.fillRect(-2*s, -128*s, 2*s, 2.5*s); cx.fillRect(3*s, -127.5*s, 2*s, 2.5*s);
+  // turbante blanco con gema roja
+  cx.fillStyle = '#f7f7f3'; cx.beginPath(); cx.ellipse(0, -158*s, 17*s, 11*s, 0, 0, 7); cx.fill();
+  cx.strokeStyle = '#d8d8d0'; cx.lineWidth = 1.5*s; cx.beginPath(); cx.moveTo(-15*s, -160*s); cx.quadraticCurveTo(0, -152*s, 15*s, -162*s); cx.moveTo(-13*s, -165*s); cx.quadraticCurveTo(2*s, -158*s, 14*s, -168*s); cx.stroke();
+  cx.fillStyle = '#d33a3a'; cx.beginPath(); cx.arc(0, -156*s, 3*s, 0, 7); cx.fill();
+  // brazos y ametralladora apuntando a la derecha
+  const rec = firing ? Math.sin(t/18)*2*s : 0;
+  cx.fillStyle = '#5c8f2e'; cx.fillRect(-2*s, -100*s, 26*s, 5*s); cx.fillRect(4*s, -92*s, 22*s, 5*s);
+  cx.save(); cx.translate(-rec, 0);
+  cx.fillStyle = '#2d3036'; cx.fillRect(8*s, -100*s, 40*s, 9*s); cx.fillRect(46*s, -98*s, 22*s, 4*s);                // cuerpo y canon
+  cx.fillStyle = '#4a4f57'; cx.beginPath(); cx.arc(26*s, -88*s, 8*s, 0, 7); cx.fill();                                 // tambor
+  cx.fillStyle = '#5a3a22'; cx.fillRect(0, -99*s, 10*s, 7*s);                                                          // culata
+  if (firing){ cx.fillStyle = `rgba(255,230,140,${0.6 + 0.4*Math.random()})`; cx.beginPath(); cx.moveTo(68*s, -96*s); cx.lineTo(84*s, -104*s + Math.random()*4*s); cx.lineTo(80*s, -96*s); cx.lineTo(86*s, -88*s - Math.random()*4*s); cx.closePath(); cx.fill(); }
+  cx.restore();
+  cx.restore();
+}
+function drawSummon(now, px, py, ex, ey, s){
+  const M = S.sum; if (!M) return;
+  const e = now - M.at, end = M.entry + M.win, tx = px + 95*s;
+  if (e > end + M.exit){ S.sum = null; return; }
+  if (e < 1300){   // titulo
+    const k = e/1300; cx.font = `900 ${Math.round(46*s)}px Cinzel, serif`; cx.textAlign = 'center';
+    cx.fillStyle = `rgba(200,255,122,${1 - k*k})`; cx.fillText(SUMMON.name.toUpperCase(), W/2, H*0.22 - 10*k*s);
+  }
+  if (e < M.entry){   // entra corriendo desde la izquierda
+    const k = e/M.entry, ease = 1 - Math.pow(1 - k, 3);
+    summonGoblin(-60*s + (tx + 60*s)*ease, py - Math.abs(Math.sin(k*Math.PI*3))*10*s, s, now, false, false);
+  } else if (e < end){
+    const firing = M.bursts.some(b => e >= b && e < b + 330);
+    summonGoblin(tx, py, s, now, firing, false);
+    if (firing){
+      cx.strokeStyle = 'rgba(255,230,140,.85)'; cx.lineWidth = 1.6*s;
+      for (let i = 0; i < 3; i++){ cx.beginPath(); cx.moveTo(tx + 84*s, py - 96*s); cx.lineTo(ex - 10*s + (Math.random() - 0.5)*30*s, ey + (Math.random() - 0.5)*60*s); cx.stroke(); }
+      cx.fillStyle = '#e8c45a'; for (let i = 0; i < 2; i++) cx.fillRect(tx + 30*s + Math.random()*10*s, py - 90*s + Math.random()*30*s, 2*s, 3*s);   // casquillos
+    }
+  } else {   // sale volando hacia el cielo
+    const k = (e - end)/M.exit, yy = py - (k*k)*(py + 220*s);
+    cx.fillStyle = 'rgba(230,230,225,.35)'; for (let i = 1; i < 6; i++) { cx.beginPath(); cx.arc(tx, yy + i*18*s, (8 - i)*s*1.5, 0, 7); cx.fill(); }
+    summonGoblin(tx, yy, s, now, false, true);
+  }
+}
 function knight(x, y, s, t){
   const bob = Math.sin(t/400)*2*s;
   shadow(x, y, 34*s);
@@ -1316,6 +1423,7 @@ function draw(t){
   cx.restore();
   drawSpells(performance.now(), px + 30*s, py - 74*s, ex, ey - 95*s, s);
   drawActs(performance.now(), px, py, ex, ey - 90*s, s);
+  drawSummon(performance.now(), px, py, ex, ey - 90*s, s);
   const now = performance.now();
   S.fx = S.fx.filter(f => now - f.at < 900);
   cx.font = `700 ${Math.round(22*Math.max(s,0.8))}px Cinzel, serif`; cx.textAlign = 'center';
@@ -1606,9 +1714,23 @@ $('voiceTest').onclick = () => {
   [69,72,76,81,79,76,72,69].forEach((m, i) => singVoice(m + pf.shift, ac.currentTime + 0.05 + i*0.3, 0.28, master, VOICE_VOL, pf));
   $('voiceMsg').textContent = `Suena: ${pf.name}.`;
 };
+const sumInfo = async () => {
+  if (!SUMMON_AUDIO.bytes){ $('sumMsg').textContent = 'Sin audio: 4 s de ráfagas.'; return; }
+  let d = ''; if (ac){ const b = await summonBuffer(); d = b ? ` · ${b.duration.toFixed(1)} s` : ' · no se pudo leer'; }
+  $('sumMsg').textContent = `Audio: ${SUMMON_AUDIO.name}${d}.`;
+};
+$('sumFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; audio();
+  SUMMON_AUDIO.bytes = await f.arrayBuffer(); SUMMON_AUDIO.name = f.name; SUMMON_AUDIO.buffer = null;
+  try { await IDB.put('summon', {bytes: SUMMON_AUDIO.bytes, name: f.name}); } catch(err){}
+  e.target.value = ''; sumInfo();
+};
+$('sumTest').onclick = async () => { audio(); const b = await summonBuffer(); if (!b) return sumInfo(); const src = ac.createBufferSource(); src.buffer = b; src.connect(sfxBus); src.start(); sumInfo(); };
+$('sumClear').onclick = async () => { SUMMON_AUDIO.bytes = SUMMON_AUDIO.buffer = null; SUMMON_AUDIO.name = ''; try { await IDB.del('summon'); } catch(err){} sumInfo(); };
+IDB.get('summon').then(v => { if (v && v.bytes){ SUMMON_AUDIO.bytes = v.bytes; SUMMON_AUDIO.name = v.name || 'audio'; sumInfo(); } }).catch(() => {});
 $('voiceClear').onclick = () => { vslot().buffers = []; voiceInfo(); };
 syncOpts();
-window.claude?.hot?.snapshot?.(() => S && S.state !== 'end' ? {enemyId:S.enemyId, diffId:S.diffId, php:S.php, ehp:S.ehp, potions:S.potions, turn:S.turn, slots:S.slots, hero:S.hero, ki:S.ki} : {});
+window.claude?.hot?.snapshot?.(() => S && S.state !== 'end' ? {enemyId:S.enemyId, diffId:S.diffId, php:S.php, ehp:S.ehp, potions:S.potions, turn:S.turn, slots:S.slots, hero:S.hero, ki:S.ki, summon:S.summon} : {});
 const start = data => { setRival('golem'); newGame(data && data.enemyId ? data : null); requestAnimationFrame(draw); };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

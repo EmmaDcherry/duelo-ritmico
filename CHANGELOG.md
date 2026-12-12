@@ -1,5 +1,14 @@
 # Cambios
 
+## v1.4.0
+- **Invocación especial «¡Tamaulipas!»** (1 por duelo, para cualquier personaje): un duende
+  alto, flaco y verde, con turbante y capa blancos y una ametralladora, entra corriendo
+  por la izquierda, se planta delante de ti, dispara 9 ráfagas (9d4 en total) y sale
+  volando al cielo. Es **daño verdadero**: ignora inmunidades y resistencias.
+- Las ráfagas se reparten a lo largo de lo que dure el **audio de la invocación**, que
+  puedes cargar en el menú → Voces (de 2,5 a 20 s). Se guarda solo en tu equipo y no
+  forma parte del juego publicado. Sin audio, dispara 4 s.
+
 ## v1.3.0
 - **Juez Osario ahora es el jefe final** (PV 95, CA 16): tres ataques (Objeción 20 s,
   Sentencia 30 s y Veredicto final 1 min), con muchas más flechas, acordes, trampas y
