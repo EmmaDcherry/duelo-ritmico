@@ -1,5 +1,14 @@
 # Cambios
 
+## v1.6.0
+- **Nuevo sprite de la caballera** (dibujos aportados por EmmaDcherry), con 5 poses:
+  - En reposo está en guardia.
+  - Con un parry perfecto usa la pose de parry (la espada cruzada con chispas).
+  - Con cualquier otra flecha, y al atacar, usa al azar una de las 3 de ataque (estocada, tajo
+    por arriba, tajo horizontal), sin repetir la anterior.
+- «Gata bajo la lluvia» ahora canta el audio **completo** (hasta 40 s) y solo se desvanece si
+  hay que cortarlo.
+
 ## v1.5.0
 - **Nueva invocación «Gata bajo la lluvia»** (1 por duelo). El menú del turno ahora tiene
   «Invocaciones», con ¡Tamaulipas! y esta.
