@@ -48,6 +48,7 @@ perfecto = disparo de pistola.
 Invocacion: en tu turno, opcion "Invocacion: Tamaulipas" (1 por duelo). Un duende con
 ametralladora dispara 9 rafagas (9d4, dano verdadero). Puedes cargar tu propio audio
 en el menu (Esc) > Voces > Audio de la invocacion: las rafagas duran lo que dure.
+O deja un archivo llamado tamaulipas.mp3 en esta misma carpeta y se usa solo.
 
 Controles: menu (Esc) > Controles. Puedes cambiar las teclas de las flechas,
 esquivar, devolver flecha y pausa (dos teclas por accion).

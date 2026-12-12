@@ -149,6 +149,7 @@ input[type=file]{font-size:14px;color:var(--dim)}
       <div class="row"><label for="sumFile">Archivo de audio</label><input type="file" id="sumFile" accept="audio/*"><span></span></div>
       <div class="cal"><button id="sumTest" type="button">Probar audio</button><button id="sumClear" type="button">Quitar audio</button></div>
       <p id="sumMsg" class="hint">Sin audio: 4 s de ráfagas.</p>
+      <p class="hint">También puedes dejar un archivo llamado <b>tamaulipas.mp3</b> en la misma carpeta que el juego (junto a DueloRitmico.exe, DueloRitmico-linux o DueloRitmico.html) y se usa solo. El que cargues aquí tiene prioridad.</p>
       <p class="hint">Las muestras solo viven en este navegador y se borran al recargar. Si usas voces de FNF u otro juego, que sea solo para pruebas privadas: no las incluyas en un juego que publiques.</p>
     </section>
     <p class="hint" style="text-align:right;margin-top:14px">Duelo Rítmico · versión <span id="gameVer">dev</span></p>
@@ -292,7 +293,9 @@ const KI = 2;   // puntos de ki por duelo
 // invocacion especial: un duende alto con ametralladora dispara rafagas mientras dura su audio
 const SUMMON = {name:'¡Tamaulipas!', dice:'9d4', uses:1, defaultMs:4000};
 // audio de la invocacion cargado por el jugador: se guarda solo en este equipo (IndexedDB)
-const SUMMON_AUDIO = {bytes:null, buffer:null, name:''};
+const SUMMON_AUDIO = {bytes:null, buffer:null, name:'', el:null};
+// si junto al juego hay un archivo tamaulipas.mp3 (en la misma carpeta), se usa sin cargarlo desde el menu
+const SUMMON_LOCAL = ['tamaulipas.mp3', 'tamaulipas.ogg', 'tamaulipas.wav', 'tamaulipas.m4a'];
 const IDB = {
   db: null,
   open(){ return this.db ? Promise.resolve(this.db) : new Promise((res, rej) => { const r = indexedDB.open('duelo-ritmico', 1);
@@ -686,11 +689,14 @@ async function summon(){
   S.summon--; S.state = 'casting'; setCmds(`${SUMMON.name}…`, []);
   audio(); const buf = await summonBuffer();
   if (S !== S0) return;
-  const total = buf ? Math.min(20000, Math.max(2500, buf.duration*1000)) : SUMMON.defaultMs;
+  const el = !buf && SUMMON_AUDIO.el && isFinite(SUMMON_AUDIO.el.duration) ? SUMMON_AUDIO.el : null;
+  const len = buf ? buf.duration : el ? el.duration : 0;
+  const total = len ? Math.min(20000, Math.max(2500, len*1000)) : SUMMON.defaultMs;
   const entry = 700, win = Math.max(1800, total - entry), rolls = Array.from({length: 9}, () => rnd(4)), sum = rolls.reduce((a, b) => a + b, 0);
   const bursts = rolls.map((v, i) => entry + (i + 0.5)*win/9);
   S.sum = {at: performance.now(), entry, win, bursts, exit: 900};
   if (buf){ const src = ac.createBufferSource(); src.buffer = buf; src.connect(sfxBus); src.start(); S.sum.src = src; }
+  else if (el){ el.currentTime = 0; el.volume = Math.min(1, 0.69*volOf('master')*volOf('sfx')); el.play().catch(() => {}); S.sum.src = {stop: () => el.pause()}; }
   log(`Invocación ${SUMMON.name}: un duende con ametralladora dispara 9 ráfagas. 9d4 [${rolls.join(',')}] = ${sum} de daño verdadero (ignora inmunidades y resistencias).`);
   bursts.forEach((tm, i) => setTimeout(() => {
     if (S !== S0) return;
@@ -1715,7 +1721,7 @@ $('voiceTest').onclick = () => {
   $('voiceMsg').textContent = `Suena: ${pf.name}.`;
 };
 const sumInfo = async () => {
-  if (!SUMMON_AUDIO.bytes){ $('sumMsg').textContent = 'Sin audio: 4 s de ráfagas.'; return; }
+  if (!SUMMON_AUDIO.bytes){ $('sumMsg').textContent = SUMMON_AUDIO.el ? `Audio junto al juego: ${decodeURIComponent(SUMMON_AUDIO.el.src.split('/').pop())} · ${SUMMON_AUDIO.el.duration.toFixed(1)} s.` : 'Sin audio: 4 s de ráfagas.'; return; }
   let d = ''; if (ac){ const b = await summonBuffer(); d = b ? ` · ${b.duration.toFixed(1)} s` : ' · no se pudo leer'; }
   $('sumMsg').textContent = `Audio: ${SUMMON_AUDIO.name}${d}.`;
 };
@@ -1725,9 +1731,19 @@ $('sumFile').onchange = async e => {
   try { await IDB.put('summon', {bytes: SUMMON_AUDIO.bytes, name: f.name}); } catch(err){}
   e.target.value = ''; sumInfo();
 };
-$('sumTest').onclick = async () => { audio(); const b = await summonBuffer(); if (!b) return sumInfo(); const src = ac.createBufferSource(); src.buffer = b; src.connect(sfxBus); src.start(); sumInfo(); };
+$('sumTest').onclick = async () => { audio(); const b = await summonBuffer();
+  if (!b && SUMMON_AUDIO.el){ SUMMON_AUDIO.el.currentTime = 0; SUMMON_AUDIO.el.volume = Math.min(1, 0.69*volOf('master')*volOf('sfx')); SUMMON_AUDIO.el.play(); return sumInfo(); }
+  if (!b) return sumInfo(); const src = ac.createBufferSource(); src.buffer = b; src.connect(sfxBus); src.start(); sumInfo(); };
 $('sumClear').onclick = async () => { SUMMON_AUDIO.bytes = SUMMON_AUDIO.buffer = null; SUMMON_AUDIO.name = ''; try { await IDB.del('summon'); } catch(err){} sumInfo(); };
 IDB.get('summon').then(v => { if (v && v.bytes){ SUMMON_AUDIO.bytes = v.bytes; SUMMON_AUDIO.name = v.name || 'audio'; sumInfo(); } }).catch(() => {});
+// busca el audio junto al juego (solo funciona si el juego se abre desde una carpeta de tu PC)
+(function tryLocal(i){
+  if (i >= SUMMON_LOCAL.length || location.protocol !== 'file:') return;
+  const a = new Audio(); a.preload = 'auto';
+  a.onloadedmetadata = () => { SUMMON_AUDIO.el = a; if (!SUMMON_AUDIO.bytes) $('sumMsg').textContent = `Audio junto al juego: ${SUMMON_LOCAL[i]} · ${a.duration.toFixed(1)} s.`; };
+  a.onerror = () => tryLocal(i + 1);
+  a.src = SUMMON_LOCAL[i];
+})(0);
 $('voiceClear').onclick = () => { vslot().buffers = []; voiceInfo(); };
 syncOpts();
 window.claude?.hot?.snapshot?.(() => S && S.state !== 'end' ? {enemyId:S.enemyId, diffId:S.diffId, php:S.php, ehp:S.ehp, potions:S.potions, turn:S.turn, slots:S.slots, hero:S.hero, ki:S.ki, summon:S.summon} : {});

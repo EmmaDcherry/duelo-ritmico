@@ -70,6 +70,14 @@ func main() {
 		fail("No pude escribir el juego en " + page + ": " + err.Error())
 		return
 	}
+	// audio personal de la invocacion: si hay un tamaulipas.* junto al ejecutable, se copia al lado del juego
+	if exe, err := os.Executable(); err == nil {
+		for _, n := range []string{"tamaulipas.mp3", "tamaulipas.ogg", "tamaulipas.wav", "tamaulipas.m4a"} {
+			if b, err := os.ReadFile(filepath.Join(filepath.Dir(exe), n)); err == nil {
+				os.WriteFile(filepath.Join(dir, n), b, 0o644)
+			}
+		}
+	}
 	url := fileURL(page)
 	for _, b := range browsers() {
 		if _, err := os.Stat(b); err != nil {

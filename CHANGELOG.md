@@ -1,5 +1,11 @@
 # Cambios
 
+## v1.4.1
+- El audio de la invocación se puede dejar como archivo **tamaulipas.mp3** en la misma carpeta
+  que el juego (junto a DueloRitmico.exe, DueloRitmico-linux o DueloRitmico.html) y se usa
+  solo, sin cargarlo desde el menú. El que cargues en el menú tiene prioridad.
+- El audio no va dentro de las versiones publicadas: cada quien pone el suyo.
+
 ## v1.4.0
 - **Invocación especial «¡Tamaulipas!»** (1 por duelo, para cualquier personaje): un duende
   alto, flaco y verde, con turbante y capa blancos y una ametralladora, entra corriendo
