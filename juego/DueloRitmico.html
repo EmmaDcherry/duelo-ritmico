@@ -55,6 +55,7 @@ footer{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px
 .sheet p{margin:6px 0}
 .tabs{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
 .tabs button.on{background:#1d4a3d;border-color:var(--gold)}
+.keys{display:flex;gap:8px}.keys .key{min-width:110px;flex:1}.keys .key.on{border-color:var(--gold);background:#1d4a3d}
 .rivals{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:8px;margin-bottom:8px}
 .rival{position:relative;display:block;border:1px solid var(--edge);border-radius:10px;padding:10px 12px;cursor:pointer;background:#0f2722;font-size:14px;color:var(--dim)}
 .rival:has(input:checked){border-color:var(--gold);background:#1a3f35}
@@ -85,7 +86,7 @@ input[type=file]{font-size:14px;color:var(--dim)}
   <div class="bars">
     <div class="bar"><b>Caballero</b><div class="track"><div class="fill" id="pfill"></div></div><span class="num" id="pnum"></span></div>
     <div class="bar"><b id="ename">Enemigo</b><div class="track"><div class="fill" id="efill"></div></div><span class="num" id="enum"></span></div>
-    <div class="hint">Flechas o D F J K · Espacio: esquivar · Shift der.: devolver flechas · Esc: pausa y menú. En el móvil, toca las columnas.</div>
+    <div class="hint" id="keysHint">Flechas o D F J K · Espacio: esquivar · Shift der.: devolver flechas · Esc: pausa y menú. En el móvil, toca las columnas.</div>
   </div>
   <div>
     <p id="prompt"></p>
@@ -97,7 +98,7 @@ input[type=file]{font-size:14px;color:var(--dim)}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
     <div class="mhead"><h2 id="menuTitle">Menú</h2><button id="resumeBtn" type="button" class="main">Continuar (Esc)</button></div>
     <div class="tabs">
-      <button type="button" data-tab="duelo">Rival</button><button type="button" data-tab="ajustes">Ajustes y calibración</button><button type="button" data-tab="volumen">Volumen</button><button type="button" data-tab="voz">Voz de la Banshee</button>
+      <button type="button" data-tab="duelo">Rival</button><button type="button" data-tab="ajustes">Ajustes y calibración</button><button type="button" data-tab="volumen">Volumen</button><button type="button" data-tab="controles">Controles</button><button type="button" data-tab="voz">Voces</button>
     </div>
     <section id="tab-duelo">
       <div class="rivals" id="rivals"></div>
@@ -127,8 +128,15 @@ input[type=file]{font-size:14px;color:var(--dim)}
       <div class="cal"><button id="volTest" type="button">Probar sonidos</button><button id="volReset" type="button">Restablecer volumen</button></div>
       <p id="volMsg" class="hint"></p>
     </section>
+    <section id="tab-controles" hidden>
+      <p class="hint">Haz clic en una tecla y pulsa la nueva. Supr o Retroceso deja el hueco vacío; Esc cancela. Si la tecla ya estaba en otra acción, se quita de allí.</p>
+      <div id="binds"></div>
+      <div class="cal"><button id="keysReset" type="button">Restablecer controles</button></div>
+      <p id="keysMsg" class="hint"></p>
+    </section>
     <section id="tab-voz" hidden>
-      <p>La Banshee canta su melodía. Por defecto usa una voz sintetizada. Para probar en tu PC puedes cargar muestras cortas (una sílaba por archivo: wav, ogg o mp3): el juego las afina nota por nota, como los «chromatics» de FNF. Si cargas varias, alterna entre ellas.</p>
+      <p>Todos cantan: tu caballero canta tus notas y el rival canta las suyas, cada uno con su voz sintetizada (el gólem grave, el duende agudo y nasal, el juez robótico de chiptune…). Para probar en tu PC puedes cargar muestras cortas (una sílaba por archivo: wav, ogg o mp3): el juego las afina nota por nota, como los «chromatics» de FNF. Si cargas varias, alterna entre ellas.</p>
+      <div class="row"><label for="voiceSlot">Cargar para</label><select id="voiceSlot"><option value="pj">Tu personaje</option><option value="rival">El rival</option></select><span></span></div>
       <div class="row"><label for="voiceFile">Muestras de voz</label><input type="file" id="voiceFile" accept="audio/*" multiple><span></span></div>
       <div class="row"><label for="voiceBase">Nota de la muestra</label><select id="voiceBase"></select><span></span></div>
       <div class="cal"><button id="voiceTest" type="button">Probar voz</button><button id="voiceClear" type="button">Usar voz sintetizada</button></div>
@@ -144,14 +152,14 @@ input[type=file]{font-size:14px;color:var(--dim)}
 const ENEMIES = {
   duende: {name:'Duende Afilado', hp:34, ac:12, toHit:5, normal:'1d8+3', kind:'goblin', style:'jazz', unblock:'1d10+2', save:1, dot:'Sangrado', proj:'1d6+1', desc:'Rival normal de jazz-rock. Ataque corto de 15 s.',
     attacks:[{name:'Ráfaga de dagas', secs:15, dice:'1d4+1', holdDice:'1d6+1', holdP:0.04}]},
-  golem: {name:'Gólem de Ruinas', hp:70, ac:14, toHit:6, normal:'2d10+4', kind:'golem', style:'metal', unblock:'2d8+4', save:4, dot:'Sangrado', proj:'1d8+2', immune:'La roca no siente la flecha', desc:'Jefe pesado de metal. Pisotones de 20 s y «Derrumbe» de 1 min. Inmune a flechas devueltas.',
+  golem: {name:'Gólem de Ruinas', hp:70, ac:14, toHit:6, normal:'2d10+4', kind:'golem', style:'metal', unblock:'2d8+4', save:4, dot:'Sangrado', proj:'1d8+2', immune:'La roca no siente la flecha', resist:['fuego'], desc:'Jefe pesado de metal. Pisotones de 20 s y «Derrumbe» de 1 min. Inmune a flechas devueltas. Resiste el fuego.',
     attacks:[{name:'Pisotón', secs:20, dice:'1d4+2', holdDice:'2d4+2', holdP:0.12},
              {name:'Pisotón', secs:20, dice:'1d4+2', holdDice:'2d4+2', holdP:0.12},
              {name:'Derrumbe', secs:60, dice:'1d4+1', holdDice:'2d6+2', holdP:0.14, phases:true}]},
   prueba: {name:'Muñeco de práctica', hp:60, ac:10, toHit:4, normal:'1d6+2', kind:'dummy', style:'jpop', unblock:'1d8+2', save:0, dot:'Veneno', proj:'1d4', desc:'Prueba de círculos de J-pop (Royal Road, Komuro, Canon…). 32 s.',
     attacks:[{name:'Ensayo J-pop', secs:32, dice:'1d4', holdDice:'1d6+1', holdP:0.14}]},
-  banshee: {name:'Banshee del Páramo', hp:65, ac:15, toHit:7, normal:'2d8+3', kind:'banshee', style:'goth', unblock:'2d8+2', save:2, dot:'Veneno', proj:'1d6+2', immune:'La flecha atraviesa al fantasma',
-    desc:'Goth con voz cantada. En Hard caen 2 flechas a la vez; en Impossible, hasta 3. «Grito de ultratumba» dura 1 min. Sus gritos aturden: si no los esquivas, todo se vuelve negro y borroso. Inmune a flechas devueltas.',
+  banshee: {name:'Banshee del Páramo', hp:65, ac:15, toHit:7, normal:'2d8+3', kind:'banshee', style:'goth', unblock:'2d8+2', save:2, dot:'Veneno', proj:'1d6+2', immune:'La flecha atraviesa al fantasma', resist:['fuego','relámpago'],
+    desc:'Goth con voz cantada. En Hard caen 2 flechas a la vez; en Impossible, hasta 3. «Grito de ultratumba» dura 1 min. Sus gritos aturden: si no los esquivas, todo se vuelve negro y borroso. Inmune a flechas devueltas. Resiste el fuego y el rayo.',
     attacks:[{name:'Lamento', secs:20, dice:'1d4+1', holdDice:'2d4+2', holdP:0.16, multi:true, scream:true},
              {name:'Grito de ultratumba', secs:60, dice:'1d4+1', holdDice:'2d4+2', holdP:0.14, phases:true, multi:true, scream:true}]},
   juez: {name:'Juez Osario', hp:55, ac:15, toHit:7, normal:'2d8+4', kind:'judge', style:'chip', unblock:'2d6+4', save:3, dot:'Veneno', proj:'1d6+2', desc:'Jefe chiptune de 8 bits. «Veredicto final» de 1 min.',
@@ -223,8 +231,10 @@ const NOTE_NAMES = ['Do','Do♯','Re','Mi♭','Mi','Fa','Fa♯','Sol','La♭','L
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const rint = (a, b) => a + Math.floor(Math.random()*(b - a + 1));
 const CFG_DEF = {speed:1, scroll:'down', offA:0, offV:0, custom:false, wP:45, wG:90, wB:135, muteMiss:false,
-  vol:{master:80, drums:100, bass:100, pad:100, lead:100, foe:100, cues:100, sfx:100, hit:0}};
-const cfgDefault = () => ({...CFG_DEF, vol:{...CFG_DEF.vol}});
+  vol:{master:80, drums:100, bass:100, pad:100, lead:100, foe:100, cues:100, sfx:100, hit:0},
+  keys:{l:['KeyD','ArrowLeft'], d:['KeyF','ArrowDown'], u:['KeyJ','ArrowUp'], r:['KeyK','ArrowRight'], dodge:['Space',''], deflect:['ShiftRight',''], pause:['Escape','KeyP']}};
+const cloneKeys = k => Object.fromEntries(Object.entries(k).map(([a, v]) => [a, [...v]]));
+const cfgDefault = () => ({...CFG_DEF, vol:{...CFG_DEF.vol}, keys: cloneKeys(CFG_DEF.keys)});
 let CFG = cfgDefault();
 try {
   Object.assign(CFG, JSON.parse(localStorage.getItem('duelo-ajustes') || '{}'));
@@ -232,11 +242,24 @@ try {
   if (!localStorage.getItem('duelo-ajustes')){ if (oldSp) CFG.speed = +oldSp || 1; if (oldSc) CFG.scroll = oldSc; }
 } catch(e){}
 CFG.vol = {...CFG_DEF.vol, ...(CFG.vol || {})};
+CFG.keys = {...cloneKeys(CFG_DEF.keys), ...(CFG.keys || {})};
 const saveCfg = () => { try { localStorage.setItem('duelo-ajustes', JSON.stringify(CFG)); } catch(e){} };
+// hechizos del caballero (reglas de D&D 5e); CD de salvacion = PLAYER.dc
+const SPELLS = {
+  rayo:  {name:'Rayo', lvl:3, dice:'8d6', type:'relámpago', info:'línea de relámpago · 8d6 · salvación de Destreza, mitad'},
+  fuego: {name:'Bola de fuego', lvl:3, dice:'8d6', type:'fuego', info:'explosión · 8d6 · salvación de Destreza, mitad'},
+  misil: {name:'Proyectil mágico', lvl:1, dice:'1d4+1', type:'fuerza', info:'3 dardos que nunca fallan · 1d4+1 cada uno'}
+};
+const SLOTS = {1:2, 3:1};   // espacios de conjuro por duelo
 const PLAYER = {hp:80, ac:16, dc:13, toHit:6, dmg:'1d10+4', potion:'2d4+4'};
 const LANE_COL = ['#ff7eb6','#7fe7ff','#9be564','#ffc857'];
 const LANE_ROT = [-Math.PI/2, Math.PI, 0, Math.PI/2];
-const KEYMAP = {ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3,d:0,f:1,j:2,k:3};
+const LANE_ACT = {l:0, d:1, u:2, r:3};
+const keyAct = code => { for (const a in CFG.keys) if (CFG.keys[a].includes(code)) return a; return null; };
+const KEY_NAMES = {Space:'Espacio', Escape:'Esc', Enter:'Enter', Backspace:'Retroceso', Tab:'Tab', ArrowLeft:'←', ArrowRight:'→', ArrowUp:'↑', ArrowDown:'↓',
+  ShiftLeft:'Shift izq.', ShiftRight:'Shift der.', ControlLeft:'Ctrl izq.', ControlRight:'Ctrl der.', AltLeft:'Alt', AltRight:'AltGr', Semicolon:'Ñ / ;', Comma:',', Period:'.', Slash:'-', Quote:'´'};
+const keyName = c => !c ? '—' : KEY_NAMES[c] || c.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
+const keyOf = a => keyName(CFG.keys[a].find(Boolean));
 
 // ---------- Dados ----------
 const rnd = n => 1 + Math.floor(Math.random()*n);
@@ -295,6 +318,10 @@ const sfx = {
   dodge(){ noise(ac.currentTime, 0.12, 0.18, 'bandpass', 2600); },
   hurt(){ const t=ac.currentTime; noise(t,0.22,0.5,'lowpass',500); tone(95,t,0.2,'sine',0.5,null,50); },
   hit(){ const t=ac.currentTime; noise(t,0.03,0.5,'highpass',5000,hitBus); tone(2100,t,0.04,'square',0.1,hitBus); },
+  bolt(){ const t=ac.currentTime; noise(t,0.45,0.6,'highpass',2500); tone(2400,t,0.35,'sawtooth',0.12,null,120); tone(90,t+0.04,0.45,'square',0.16,null,40); },
+  fireball(){ const t=ac.currentTime; noise(t,0.5,0.25,'bandpass',900); tone(200,t,0.5,'sawtooth',0.05,null,600);
+    tone(120,t+0.52,0.7,'sine',0.9,null,30); noise(t+0.52,0.9,0.7,'lowpass',700); noise(t+0.52,0.4,0.3,'bandpass',2000); },
+  missile(dl){ const t=ac.currentTime+dl; tone(700,t,0.25,'sine',0.14,null,1600); tone(1400,t+0.02,0.2,'triangle',0.06,null,2600); },
   sword(){ const t=ac.currentTime; noise(t,0.1,0.3,'highpass',3000); tone(880,t,0.15,'sawtooth',0.08,null,300); }
 };
 function synth(f, t, dur, type, vol, out, cut){
@@ -311,31 +338,43 @@ function chargeSfx(t, dur, o){
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t+dur); g.gain.linearRampToValueAtTime(0, t+dur+0.03);
   osc.connect(f); f.connect(g); g.connect(o); osc.start(t); osc.stop(t+dur+0.05);
 }
-const VOICE = {buffers:[], base:69, next:0};
+// muestras cargadas por el jugador: una ranura para tu personaje y otra para el rival
+const VOICE = {pj:{buffers:[], base:69, next:0}, rival:{buffers:[], base:69, next:0}};
+// timbre de cada personaje: transposicion, tamano de la "garganta" (formantes), vibrato y onda
+const VOICES = {
+  knight:  {name:'Caballero',      shift:0,   form:0.92, vib:5.0, depth:0.014, wave:'sawtooth', slot:'pj'},
+  goblin:  {name:'Duende',         shift:5,   form:1.3,  vib:7.5, depth:0.022, wave:'sawtooth', slot:'rival'},
+  golem:   {name:'Gólem',          shift:-12, form:0.68, vib:3.2, depth:0.010, wave:'sawtooth', slot:'rival'},
+  judge:   {name:'Juez Osario',    shift:0,   form:1.0,  vib:0,   depth:0,     wave:'square',   slot:'rival', gain:0.65},
+  dummy:   {name:'Muñeco',         shift:3,   form:1.22, vib:6.2, depth:0.016, wave:'triangle', slot:'rival', gain:1.15},
+  banshee: {name:'Banshee',        shift:5,   form:1.12, vib:5.5, depth:0.018, wave:'sawtooth', slot:'rival'}
+};
+const VOICE_VOL = 0.3;
 const VOWELS = [[800,1150],[450,800],[350,2000],[600,1040],[325,700]];
 // grito de la Banshee: voz aguda que sube + chirrido desafinado + aire
 function screamSfx(t, o){
   [[620, 1500, 0.11], [655, 1580, 0.08], [930, 2200, 0.05]].forEach(([a, b, v]) => tone(a, t, 0.95, 'sawtooth', v, o, b));
   noise(t, 0.9, 0.3, 'bandpass', 2600, o);
-  singVoice(86, t, 0.9, o, 0.35);
+  singVoice(86, t, 0.9, o, 0.35, VOICES.banshee);
 }
-function singVoice(midi, t, len, out, vol){
-  len = Math.max(0.08, len);
-  if (VOICE.buffers.length){
+function singVoice(midi, t, len, out, vol, pf){
+  len = Math.max(0.08, len); pf = pf || VOICES.banshee; vol *= pf.gain || 1;
+  const V = VOICE[pf.slot];
+  if (V.buffers.length){
     const src = ac.createBufferSource(), g = ac.createGain();
-    src.buffer = VOICE.buffers[VOICE.next++ % VOICE.buffers.length];
-    src.playbackRate.value = Math.pow(2, (midi - VOICE.base)/12);
+    src.buffer = V.buffers[V.next++ % V.buffers.length];
+    src.playbackRate.value = Math.pow(2, (midi - V.base)/12);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol*1.4, t+0.01);
     g.gain.setValueAtTime(vol*1.4, t + len*0.85); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.06);
     src.connect(g); g.connect(out); src.start(t); src.stop(t + len + 0.1);
     return;
   }
   const f = mf(midi), o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
-  o.type = 'sawtooth'; o.frequency.setValueAtTime(f*0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.07);
-  lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f*0.018, t + Math.min(0.3, len));
+  o.type = pf.wave; o.frequency.setValueAtTime(f*0.94, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.07);
+  lfo.frequency.value = pf.vib || 1; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f*pf.depth, t + Math.min(0.3, len));
   lfo.connect(lg); lg.connect(o.frequency);
   const [f1, f2] = pick(VOWELS);
-  [[f1, 1], [f2, 0.55]].forEach(([ff, gn]) => { const bp = ac.createBiquadFilter(), gg = ac.createGain(); bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = 6; gg.gain.value = gn; o.connect(bp); bp.connect(gg); gg.connect(g); });
+  [[f1, 1], [f2, 0.55]].forEach(([ff, gn]) => { const bp = ac.createBiquadFilter(), gg = ac.createGain(); bp.type = 'bandpass'; bp.frequency.value = ff*pf.form; bp.Q.value = 6; gg.gain.value = gn; o.connect(bp); bp.connect(gg); gg.connect(g); });
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.04);
   g.gain.setValueAtTime(vol, t + Math.max(0.05, len*0.8)); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.1);
   g.connect(out); o.start(t); lfo.start(t); o.stop(t + len + 0.14); lfo.stop(t + len + 0.14);
@@ -380,15 +419,15 @@ function stepFn(tr, s, t){
   if (e.hat) chip ? noise(t, 0.025, 0.09, 'highpass', 9000, o) : hat(t, o);
   if (e.bass) synth(mf(e.bass), t, d*e.bassLen*0.95, st.bassWave, st.bassVol, G.bass, st.bassCut);
   const lo = e.lead && e.lead.foe ? G.foe : G.lead;
-  if (e.lead && st.lead === 'voice'){
-    const L = e.lead, len = d*L.len*0.95;
-    singVoice(L.midi + (L.foe ? 5 : 0), t, len, lo, st.leadVol);
-    [-5, -12].slice(0, L.chord || 0).forEach(iv => singVoice(L.midi + iv, t, len, lo, st.leadVol*0.6));   // coro: varias voces = varias flechas
-  } else if (e.lead){
-    const L = e.lead, len = d*L.len*(chip ? 0.8 : 0.95);
-    const sh = L.foe ? -12 : 0, cut = L.foe ? (st.leadCut || 6000)*0.7 : st.leadCut, vol = st.leadVol*(L.foe ? 1.25 : 1);
-    synth(mf(L.midi + sh), t, len, st.lead, vol, lo, cut);
-    if (L.chord) synth(mf(L.midi + sh + (chip ? 12 : 7)), t, len, st.lead, vol*0.7, lo, cut);
+  if (e.lead){
+    // todos cantan: tu caballero canta tu melodia y el rival la suya, cada uno con su voz
+    const L = e.lead, len = d*L.len*(chip ? 0.85 : 0.95), pf = L.foe ? VOICES[I.foeKind] || VOICES.banshee : VOICES.knight;
+    singVoice(L.midi + pf.shift, t, len, lo, VOICE_VOL, pf);
+    [-5, -12].slice(0, L.chord || 0).forEach(iv => singVoice(L.midi + pf.shift + iv, t, len, lo, VOICE_VOL*0.6, pf));   // coro: varias voces = varias flechas
+    if (st.lead !== 'voice'){   // el instrumento del estilo acompana por debajo, mas suave
+      const sh = L.foe ? -12 : 0, cut = L.foe ? (st.leadCut || 6000)*0.7 : st.leadCut;
+      synth(mf(L.midi + sh), t, len, st.lead, st.leadVol*0.4, lo, cut);
+    }
   }
 }
 // ---------- Compositor aleatorio: musica + chart a partir de la misma melodia ----------
@@ -532,7 +571,7 @@ function newGame(data){
   const E = ENEMIES[eid];
   const ST = STYLES[E.style], ckey = pick(ST.keys), cmode = pick(ST.modes);
   cv.style.filter = '';
-  S = {dots: [], projFx: [], stun: null, foeSing: 0, key: ckey, calm: {key: ckey + 12, prog: pick(cmode.progs), bpm: rint(...ST.calmBpm)}, enemyId:eid, diffId:did, php: data?.php ?? PLAYER.hp, ehp: data?.ehp ?? E.hp, potions: data?.potions ?? 3,
+  S = {slots: data?.slots ? {...data.slots} : {...SLOTS}, spellFx: [], dots: [], projFx: [], stun: null, foeSing: 0, key: ckey, calm: {key: ckey + 12, prog: pick(cmode.progs), bpm: rint(...ST.calmBpm)}, enemyId:eid, diffId:did, php: data?.php ?? PLAYER.hp, ehp: data?.ehp ?? E.hp, potions: data?.potions ?? 3,
        turn: data?.turn ?? 0, state:'player', rh:null, fx:[], shake:0, enemyFlash:0};
   $('ename').textContent = E.name;
   $('status').textContent = `${E.name} · ${DIFF[did].name}`;
@@ -572,8 +611,70 @@ function playerTurn(){
     [`Poción (${S.potions})`, () => {
       S.potions--; const r = roll(PLAYER.potion); S.php = Math.min(PLAYER.hp, S.php + r.total);
       log(`Bebes una poción: +${r.total} PV (${r.text}).`); fx('+'+r.total, 'player', '#9be564'); enemyTurn();
-    }, false, S.potions <= 0 || S.php >= PLAYER.hp]
+    }, false, S.potions <= 0 || S.php >= PLAYER.hp],
+    [`Hechizos (${S.slots[1] + S.slots[3]})`, spellMenu, true, S.slots[1] + S.slots[3] <= 0]
   ]);
+}
+function spellMenu(){
+  setCmds(`Hechizos · espacios: nivel 1 ×${S.slots[1]}, nivel 3 ×${S.slots[3]} · CD de salvación ${PLAYER.dc}.`, [
+    ...Object.entries(SPELLS).map(([id, sp]) => [`${sp.name} (nv ${sp.lvl}): ${sp.info}`, () => cast(id), true, S.slots[sp.lvl] <= 0]),
+    ['Volver', playerTurn]
+  ]);
+}
+function cast(id){
+  const sp = SPELLS[id], E = ENEMIES[S.enemyId], S0 = S, now = performance.now();
+  S.slots[sp.lvl]--; S.state = 'casting'; setCmds(`Lanzas ${sp.name}…`, []);
+  const hitE = (n, color) => { if (S !== S0) return; S.ehp -= n; S.enemyFlash = 1; fx('-' + n, 'enemy', color); hud(); };
+  const after = ms => setTimeout(() => { if (S !== S0 || S.state !== 'casting') return; if (S.ehp <= 0) return end(true); enemyTurn(); }, ms);
+  if (id === 'misil'){
+    const hits = [0, 1, 2].map(() => roll(sp.dice)), tot = hits.reduce((a, r) => a + r.total, 0);
+    hits.forEach((r, i) => { S.spellFx.push({kind:'misil', at: now + i*140, dur: 520, off: i - 1}); ac && sfx.missile(i*0.14); setTimeout(() => hitE(r.total, '#c9a2ff'), 520 + i*140); });
+    log(`Proyectil mágico (espacio de nivel 1): 3 dardos que siempre impactan: ${hits.map(r => r.total).join(' + ')} = ${tot} de daño de fuerza.`);
+    return after(1250);
+  }
+  const r = roll(sp.dice), d = rnd(20), tot = d + E.save, saved = tot >= PLAYER.dc, res = (E.resist || []).includes(sp.type);
+  let dmg = saved ? Math.floor(r.total/2) : r.total; if (res) dmg = Math.floor(dmg/2);
+  const hitAt = id === 'rayo' ? 120 : 520;
+  S.spellFx.push({kind: id, at: now, dur: id === 'rayo' ? 520 : 1050});
+  if (ac) id === 'rayo' ? sfx.bolt() : sfx.fireball();
+  setTimeout(() => { hitE(dmg, id === 'rayo' ? '#bfe9ff' : '#ff9a3c'); if (S === S0) S.shake = 1; }, hitAt);
+  log(`${sp.name} (espacio de nivel 3): ${r.text}. ${E.name} tira salvación de Destreza: d20 [${d}]+${E.save} = ${tot} vs CD ${PLAYER.dc} → ${saved ? 'la supera, recibe la mitad' : 'falla, daño completo'}${res ? `; además resiste el ${sp.type}: mitad otra vez` : ''}. Daño: ${dmg}.`);
+  after(hitAt + 750);
+}
+// efectos visuales de los hechizos, de la mano del caballero (hx,hy) al enemigo (tx,ty)
+function drawSpells(now, hx, hy, tx, ty, s){
+  S.spellFx = S.spellFx.filter(f => now - f.at < f.dur);
+  for (const f of S.spellFx){
+    const e = now - f.at; if (e < 0) continue;
+    const q = e/f.dur;
+    if (f.kind === 'rayo'){
+      const pts = [[hx, hy]]; for (let i = 1; i < 10; i++){ const k = i/10; pts.push([hx + (tx - hx)*k + (Math.random() - 0.5)*12*s, hy + (ty - hy)*k + (Math.random() - 0.5)*36*s]); } pts.push([tx, ty]);
+      cx.save(); cx.globalAlpha = Math.min(1, (1 - q)*1.8); cx.lineJoin = 'round'; cx.lineCap = 'round';
+      for (const [w, col] of [[16*s, 'rgba(120,200,255,.3)'], [6*s, '#bfe9ff'], [2*s, '#ffffff']]){
+        cx.strokeStyle = col; cx.lineWidth = w; cx.beginPath(); pts.forEach(([x, y], i) => i ? cx.lineTo(x, y) : cx.moveTo(x, y)); cx.stroke();
+      }
+      cx.restore();
+      if (q < 0.25){ cx.fillStyle = `rgba(200,235,255,${0.3*(1 - q/0.25)})`; cx.fillRect(0, 0, W, H); }
+    } else if (f.kind === 'fuego'){
+      if (e < 520){
+        const k = e/520, x = hx + (tx - hx)*k, y = hy + (ty - hy)*k - Math.sin(Math.PI*k)*60*s;
+        for (let i = 5; i >= 0; i--){ const kk = Math.max(0, k - i*0.04), xx = hx + (tx - hx)*kk, yy = hy + (ty - hy)*kk - Math.sin(Math.PI*kk)*60*s;
+          cx.fillStyle = `rgba(255,${120 + i*15},40,${0.5 - i*0.07})`; cx.beginPath(); cx.arc(xx, yy, (12 - i*1.5)*s, 0, 7); cx.fill(); }
+        const g = cx.createRadialGradient(x, y, 2, x, y, 16*s); g.addColorStop(0, '#fff6c2'); g.addColorStop(0.5, '#ffb238'); g.addColorStop(1, 'rgba(255,80,20,0)');
+        cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, 16*s, 0, 7); cx.fill();
+      } else {
+        const k = (e - 520)/(f.dur - 520), rr = (20 + 125*(1 - Math.pow(1 - k, 3)))*s;
+        const g = cx.createRadialGradient(tx, ty, 4, tx, ty, rr); g.addColorStop(0, `rgba(255,250,220,${1 - k})`); g.addColorStop(0.4, `rgba(255,170,50,${0.9*(1 - k)})`); g.addColorStop(1, 'rgba(200,40,20,0)');
+        cx.fillStyle = g; cx.beginPath(); cx.arc(tx, ty, rr, 0, 7); cx.fill();
+        if (k < 0.2){ cx.fillStyle = `rgba(255,160,60,${0.25*(1 - k/0.2)})`; cx.fillRect(0, 0, W, H); }
+      }
+    } else if (f.kind === 'misil'){
+      const cxp = (hx + tx)/2, cyp = Math.min(hy, ty) - 110*s + f.off*95*s, at = t => [(1-t)*(1-t)*hx + 2*(1-t)*t*cxp + t*t*tx, (1-t)*(1-t)*hy + 2*(1-t)*t*cyp + t*t*ty];
+      for (let i = 4; i >= 0; i--){ const [x, y] = at(Math.max(0, q - i*0.05)); cx.fillStyle = i ? `rgba(190,150,255,${0.45 - i*0.08})` : '#f3eaff'; cx.beginPath(); cx.arc(x, y, (i ? 7 - i : 6)*s, 0, 7); cx.fill(); }
+      const [x, y] = at(q), g = cx.createRadialGradient(x, y, 1, x, y, 18*s); g.addColorStop(0, 'rgba(220,190,255,.8)'); g.addColorStop(1, 'rgba(160,110,255,0)');
+      cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, 18*s, 0, 7); cx.fill();
+    }
+  }
 }
 function attack(counter){
   const E = ENEMIES[S.enemyId];
@@ -612,6 +713,7 @@ function startRhythm(mode){
   const A = nextAttack(), E = ENEMIES[S.enemyId];
   const D = CFG.custom ? {...DIFF[S.diffId], perfect: CFG.wP, good: CFG.wG, bad: CFG.wB} : DIFF[S.diffId];
   const ch = makeSong(A, D, S.diffId, STYLES[E.style], S.key);
+  ch.foeKind = E.kind;
   S.turn++;
   const startAt = ac.currentTime + 0.15, zero = startAt + 16*ch.stepMs/1000;
   S.rh = {mode, A, D, ch, zero, held:[false,false,false,false], stats:{parry:0,block:0,dodge:0,fail:0,dmg:0,space:0,refl:0,saves:0,projOk:0,deflect:0,stun:0},
@@ -621,13 +723,13 @@ function startRhythm(mode){
   setCmds(mode === 'block'
     ? 'Bloquear: acierta cada flecha. Exacta = PARRY (0 daño); normal = mitad de daño; fallo = daño completo.'
     : 'Esquivar: acierta cada flecha a tiempo = 0 daño; si fallas, el golpe tira su daño completo. No toques las flechas oscuras.', []);
-  $('prompt').textContent += A.scream ? ' Si la Banshee brilla en rojo, va a GRITAR: pulsa ESPACIO cuando la barra roja llegue o quedarás aturdido.' : ' Si el enemigo brilla en rojo, viene un inbloqueable: pulsa ESPACIO cuando la barra roja llegue.';
+  $('prompt').textContent += A.scream ? ` Si la Banshee brilla en rojo, va a GRITAR: pulsa ${keyOf('dodge').toUpperCase()} cuando la barra roja llegue o quedarás aturdido.` : ` Si el enemigo brilla en rojo, viene un inbloqueable: pulsa ${keyOf('dodge').toUpperCase()} cuando la barra roja llegue.`;
   const sb = document.createElement('button'); sb.type = 'button'; sb.className = 'main'; sb.tabIndex = -1;
-  sb.textContent = 'Esquivar (Espacio)'; sb.onpointerdown = e => { e.preventDefault(); spaceDodge(); };
+  sb.textContent = `Esquivar (${keyOf('dodge')})`; sb.onpointerdown = e => { e.preventDefault(); spaceDodge(); };
   const db = document.createElement('button'); db.type = 'button'; db.className = 'main'; db.tabIndex = -1;
-  db.textContent = 'Devolver flecha (Shift der.)'; db.onpointerdown = e => { e.preventDefault(); deflectShot(); };
+  db.textContent = `Devolver flecha (${keyOf('deflect')})`; db.onpointerdown = e => { e.preventDefault(); deflectShot(); };
   $('cmds').append(sb, db);
-  $('prompt').textContent += ' Las flechas que cruzan el campo se esquivan con ESPACIO, o se devuelven al jefe con SHIFT DERECHO justo a tiempo.';
+  $('prompt').textContent += ` Las flechas que cruzan el campo se esquivan con ${keyOf('dodge').toUpperCase()}, o se devuelven al jefe con ${keyOf('deflect').toUpperCase()} justo a tiempo.`;
   log(`Comienza «${A.name}» en modo ${mode === 'block' ? 'Bloquear' : 'Esquivar'}. Canción nueva: ${ch.label}.`);
 }
 function songPos(){
@@ -655,7 +757,7 @@ function press(lane){
   const n = best, dt = Math.abs(n.t - pos);
   n.done = true;
   const dice = n.len ? R.A.holdDice : R.A.dice;
-  if (!n.trap){ leadMute(false); sfx.hit(); }
+  if (!n.trap){ leadMute(false); sfx.hit(); S.pjSing = performance.now(); }
   if (n.trap){
     R.stats.fail++; S.dots.push({ticks:0, acc:0}); sfx.hurt();
     const kind = ENEMIES[S.enemyId].dot;
@@ -728,6 +830,7 @@ function updateRhythm(){
   // el enemigo nunca falla: toca cada nota suya en el momento exacto
   for (const n of R.ch.foe) if (!n.done && pos >= n.t){ n.done = true; R.foeLit[n.lane] = nowT + Math.max(140, n.len); S.foeSing = nowT; }
   for (const n of R.ch.notes){
+    if (n.dodge && R.A.scream && !n.yell && pos >= n.t - 20){ n.yell = true; S.screamAt = nowT; S.shake = Math.max(S.shake, 0.7); }
     if (n.proj){
       if (!n.done && pos > n.t + R.D.bad){
         n.done = true; R.stats.fail++;
@@ -787,29 +890,30 @@ function fx(text, who, color){ S.fx.push({text, who, color, at: performance.now(
 
 // ---------- Entrada ----------
 addEventListener('keydown', e => {
-  if (e.key === 'Escape' || ((e.key === 'p' || e.key === 'P') && S.state === 'rhythm' && $('menu').hidden)){
+  if (BIND) return;                                   // se esta asignando una tecla en el menu
+  const act = keyAct(e.code);
+  if (e.code === 'Escape' || (act === 'pause' && $('menu').hidden && e.target.tagName !== 'INPUT')){
     e.preventDefault(); $('menu').hidden ? openMenu() : closeMenu(); return;
   }
   if (!$('menu').hidden){
-    if (CAL && (e.code === 'Space' || e.key === ' ')){ e.preventDefault(); if (!e.repeat) calTap(e.timeStamp); }
+    if (CAL && (e.code === 'Space' || act === 'dodge')){ e.preventDefault(); if (!e.repeat) calTap(e.timeStamp); }
     return;
   }
-  if (S.paused){ if (KEYMAP[e.key] !== undefined || e.code === 'Space') e.preventDefault(); return; }
+  if (S.paused){ if (act) e.preventDefault(); return; }
   if (e.target.tagName === 'SELECT') return;
-  if (S.state === 'rhythm' && (e.code === 'Space' || e.key === ' ')){ e.preventDefault(); if (!e.repeat) spaceDodge(); return; }
-  if (S.state === 'rhythm' && e.code === 'ShiftRight'){ e.preventDefault(); if (!e.repeat) deflectShot(); return; }
-  if (S.state === 'rhythm' && !e.repeat){
-    const lane = KEYMAP[e.key] ?? KEYMAP[e.key.toLowerCase()];
-    if (lane !== undefined){ e.preventDefault(); press(lane); return; }
+  if (S.state === 'rhythm' && act){
+    e.preventDefault(); if (e.repeat) return;
+    if (act === 'dodge') return spaceDodge();
+    if (act === 'deflect') return deflectShot();
+    if (act in LANE_ACT) return press(LANE_ACT[act]);
   }
-  if (S.state === 'rhythm' && KEYMAP[e.key] !== undefined) e.preventDefault();
   const i = +e.key; const bs = $('cmds').querySelectorAll('button');
   if (i >= 1 && i <= bs.length && !bs[i-1].disabled) bs[i-1].click();
 });
 addEventListener('keyup', e => {
   if (S.state !== 'rhythm' || S.paused) return;
-  const lane = KEYMAP[e.key] ?? KEYMAP[e.key.toLowerCase()];
-  if (lane !== undefined) release(lane);
+  const act = keyAct(e.code);
+  if (act in LANE_ACT) release(LANE_ACT[act]);
 });
 const cv = $('cv'), tc = document.createElement('canvas'), tcx = tc.getContext('2d');
 let cx = cv.getContext('2d');
@@ -955,16 +1059,31 @@ function banshee(x, y, s, t){
   cx.strokeStyle = 'rgba(214,240,236,.85)'; cx.lineWidth = 6*s; cx.lineCap = 'round'; cx.beginPath();
   cx.moveTo(-24*s, -112*s); cx.quadraticCurveTo(-52*s, -118*s, -64*s, -142*s + Math.sin(t/400)*6*s);
   cx.moveTo(24*s, -112*s); cx.quadraticCurveTo(52*s, -118*s, 64*s, -142*s - Math.sin(t/400)*6*s); cx.stroke();
+  const sk = screamK(), hs = 1 + 0.85*sk;
+  cx.save(); cx.translate((Math.random() - 0.5)*5*s*sk, -140*s); cx.scale(hs, hs); cx.translate(0, 140*s);
   cx.fillStyle = '#16201e'; cx.beginPath(); cx.ellipse(0, -152*s, 26*s, 30*s, 0, 0, 7); cx.fill();
   cx.beginPath(); cx.moveTo(-25*s, -150*s); cx.quadraticCurveTo(-42*s, -100*s, -30*s + Math.sin(t/350)*7*s, -64*s); cx.lineTo(-12*s, -112*s); cx.fill();
   cx.beginPath(); cx.moveTo(25*s, -150*s); cx.quadraticCurveTo(42*s, -100*s, 30*s + Math.sin(t/330)*7*s, -64*s); cx.lineTo(12*s, -112*s); cx.fill();
   cx.fillStyle = '#eef8f5'; cx.beginPath(); cx.ellipse(0, -146*s, 15*s, 20*s, 0, 0, 7); cx.fill();
-  cx.fillStyle = '#0c1f1a'; cx.beginPath(); cx.ellipse(-6*s, -150*s, 4*s, 6*s, 0, 0, 7); cx.ellipse(6*s, -150*s, 4*s, 6*s, 0, 0, 7); cx.fill();
-  cx.beginPath(); cx.ellipse(0, -134*s, 4*s, (5 + 3*Math.abs(Math.sin(t/180)))*s, 0, 0, 7); cx.fill();
-  cx.fillStyle = '#7fe7ff'; cx.fillRect(-7*s, -152*s, 2*s, 2*s); cx.fillRect(5*s, -152*s, 2*s, 2*s);
+  cx.fillStyle = '#0c1f1a'; cx.beginPath(); cx.ellipse(-6*s, -152*s - 2*s*sk, (4 + 2*sk)*s, (6 + 3*sk)*s, 0, 0, 7); cx.ellipse(6*s, -152*s - 2*s*sk, (4 + 2*sk)*s, (6 + 3*sk)*s, 0, 0, 7); cx.fill();
+  // boca: en el grito se abre enorme y baja como una mandibula desencajada
+  const mw = (4 + 10*sk)*s, mh = (5 + 3*Math.abs(Math.sin(t/180)) + 30*sk)*s;
+  cx.beginPath(); cx.ellipse(0, -134*s + 14*s*sk, mw, mh, 0, 0, 7); cx.fill();
+  if (sk > 0.3){ cx.fillStyle = `rgba(127,231,255,${0.5*sk})`; cx.beginPath(); cx.ellipse(0, -134*s + 18*s*sk, mw*0.55, mh*0.6, 0, 0, 7); cx.fill(); }
+  cx.fillStyle = '#7fe7ff'; cx.fillRect(-7*s, -153*s - 2*s*sk, 2*s, 2*s); cx.fillRect(5*s, -153*s - 2*s*sk, 2*s, 2*s);
+  cx.restore();
+  if (sk > 0.05){   // ondas del grito
+    cx.strokeStyle = `rgba(214,240,236,${0.55*sk})`; cx.lineWidth = 3*s;
+    for (let i = 0; i < 3; i++){ const r = ((performance.now()/4 + i*45) % 135)*s + 30*s; cx.beginPath(); cx.arc(0, -120*s, r, Math.PI*0.62, Math.PI*1.38); cx.stroke(); }
+  }
   cx.restore();
 }
 const SPRITES = {golem, goblin, judge: judgeSprite, dummy, banshee};
+// 0..1: cuanto esta gritando la Banshee ahora (sube rapido, aguanta y vuelve)
+function screamK(){
+  const e = performance.now() - (S.screamAt || -1e9);
+  return e < 0 || e > 1150 ? 0 : e < 110 ? e/110 : e < 800 ? 1 : 1 - (e - 800)/350;
+}
 // el enemigo se tiñe de rojo y tiembla mientras carga un inbloqueable
 function drawCharge(k, t){
   const P = S.ep; if (!P) return;
@@ -1030,12 +1149,14 @@ function draw(t){
   const s = Math.min(W/700, H/380, 1.4);
   const px = W*0.22, py = H*0.86, ex = W*0.72, ey = H*0.84;
   S.pp = {x: px, y: py, s};
-  knight(px, py, s, t);
+  const pjs = Math.max(0, 1 - (performance.now() - (S.pjSing || 0))/180);
+  knight(px, py + 3*s*pjs, s*(1 + 0.02*pjs), t);
   if (S.enemyFlash > 0){ cx.globalAlpha = 1; S.enemyFlash = Math.max(0, S.enemyFlash - 0.05); }
   S.ep = {x: ex, y: ey, s, kind: ENEMIES[S.enemyId].kind};
   const sing = Math.max(0, 1 - (performance.now() - (S.foeSing || 0))/180);
   SPRITES[S.ep.kind](ex, ey + 4*s*sing, s*(S.enemyFlash > 0.5 ? 1.04 : 1 + 0.025*sing), t);
   cx.restore();
+  drawSpells(performance.now(), px + 30*s, py - 74*s, ex, ey - 95*s, s);
   const now = performance.now();
   S.fx = S.fx.filter(f => now - f.at < 900);
   cx.font = `700 ${Math.round(22*Math.max(s,0.8))}px Cinzel, serif`; cx.textAlign = 'center';
@@ -1045,6 +1166,9 @@ function draw(t){
   }
   cx.globalAlpha = 1;
   if (S.rh) drawLanes(now);
+  // el grito de la Banshee se ve por encima de las flechas: cabeza y boca enormes
+  const skk = S.ep && S.ep.kind === 'banshee' ? screamK() : 0;
+  if (skk > 0.02){ cx.save(); cx.globalAlpha = Math.min(1, skk*1.3); banshee(ex, ey, s, t); cx.restore(); }
   if (S.dots.length && S.pp){
     const kind = ENEMIES[S.enemyId].dot, left = 10 - Math.min(...S.dots.map(d => d.ticks));
     cx.font = '700 15px Rubik, sans-serif'; cx.textAlign = 'center'; cx.fillStyle = kind === 'Veneno' ? '#9be564' : '#ff6f59';
@@ -1104,7 +1228,7 @@ function drawLanes(now){
       cx.fillStyle = 'rgba(255,59,48,.88)'; cx.fillRect(x0 + 2, y - r*0.34, lw*4 - 4, r*0.68);
       cx.strokeStyle = '#ffd0cc'; cx.lineWidth = 2; cx.strokeRect(x0 + 2, y - r*0.34, lw*4 - 4, r*0.68);
       cx.font = `800 ${Math.round(r*0.5)}px Rubik, sans-serif`; cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-      cx.fillText(R.A.scream ? 'GRITO · ESPACIO' : 'ESPACIO', x0 + lw*2, y + 1); cx.textBaseline = 'alphabetic';
+      cx.fillText((R.A.scream ? 'GRITO · ' : '') + keyOf('dodge').toUpperCase(), x0 + lw*2, y + 1); cx.textBaseline = 'alphabetic';
       continue;
     }
     if ((y - ry)*dir < -r*0.8) continue;
@@ -1139,12 +1263,13 @@ $('rivals').innerHTML = Object.entries(ENEMIES).map(([id, E]) =>
 function rival(){ return document.querySelector('input[name=rival]:checked')?.value || 'golem'; }
 function setRival(id){ const r = document.querySelector(`input[name=rival][value="${id}"]`); if (r) r.checked = true; }
 function showTab(t){
-  ['duelo','ajustes','volumen','voz'].forEach(x => $('tab-' + x).hidden = x !== t);
+  ['duelo','ajustes','volumen','controles','voz'].forEach(x => $('tab-' + x).hidden = x !== t);
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 // ---- pausa: congela el reloj de audio, al volver hay cuenta 3-2-1
 function openMenu(tab){
+  BIND = null;
   if (S.state === 'rhythm' && !S.paused){ S.paused = true; S.resumeAt = 0; if (ac) ac.suspend(); S.rh.held = [false,false,false,false]; }
   $('menuTitle').textContent = S.paused ? 'Pausa' : 'Menú';
   $('duelNote').textContent = S.paused ? 'Si eliges pelear ahora, abandonas el ataque en curso.' : '';
@@ -1189,9 +1314,35 @@ $('optCustom').onchange = () => {
   if (CFG.custom){ const D = DIFF[S.diffId]; if (CFG.wP === CFG_DEF.wP && CFG.wG === CFG_DEF.wG && CFG.wB === CFG_DEF.wB){ CFG.wP = D.perfect; CFG.wG = D.good; CFG.wB = D.bad; } }
   saveCfg(); syncOpts();
 };
-$('resetCfg').onclick = () => { CFG = {...cfgDefault(), vol: CFG.vol, muteMiss: CFG.muteMiss}; saveCfg(); syncOpts(); $('calMsg').textContent = 'Ajustes restablecidos.'; };
+$('resetCfg').onclick = () => { CFG = {...cfgDefault(), vol: CFG.vol, muteMiss: CFG.muteMiss, keys: CFG.keys}; saveCfg(); syncOpts(); $('calMsg').textContent = 'Ajustes restablecidos.'; };
+// ---- controles: dos teclas por accion
+let BIND = null;
+const ACTS = [['l','← Izquierda'], ['d','↓ Abajo'], ['u','↑ Arriba'], ['r','→ Derecha'], ['dodge','Esquivar inbloqueables y flechas'], ['deflect','Devolver flecha al jefe'], ['pause','Pausa y menú']];
+function syncKeys(){
+  $('binds').innerHTML = ACTS.map(([a, name]) => `<div class="row"><label>${name}</label><span class="keys">` +
+    [0, 1].map(i => `<button type="button" class="key${BIND && BIND.a === a && BIND.i === i ? ' on' : ''}" data-a="${a}" data-i="${i}">${BIND && BIND.a === a && BIND.i === i ? 'Pulsa una tecla…' : keyName(CFG.keys[a][i])}</button>`).join('') + `</span><span></span></div>`).join('');
+  $('binds').querySelectorAll('button').forEach(b => b.onclick = () => { BIND = {a: b.dataset.a, i: +b.dataset.i}; syncKeys(); });
+  const L = ['l','d','u','r'].map(keyOf).join(' ');
+  $('keysHint').textContent = `Flechas: ${L} · ${keyOf('dodge')}: esquivar · ${keyOf('deflect')}: devolver flechas · ${keyOf('pause')}: pausa y menú. En el móvil, toca las columnas.`;
+}
+addEventListener('keydown', e => {
+  if (!BIND) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const {a, i} = BIND; BIND = null;
+  if (e.code === 'Escape' && a !== 'pause'){ $('keysMsg').textContent = 'Cancelado.'; return syncKeys(); }
+  if (e.code === 'Delete' || e.code === 'Backspace'){ CFG.keys[a][i] = ''; }
+  else {
+    for (const b in CFG.keys) CFG.keys[b] = CFG.keys[b].map(c => c === e.code ? '' : c);
+    CFG.keys[a][i] = e.code;
+  }
+  if (!['l','d','u','r'].every(x => CFG.keys[x].some(Boolean))) $('keysMsg').textContent = 'Ojo: hay una flecha sin ninguna tecla.';
+  else $('keysMsg').textContent = `${ACTS.find(x => x[0] === a)[1]}: ${keyName(CFG.keys[a][i])}.`;
+  saveCfg(); syncKeys();
+}, true);
+$('keysReset').onclick = () => { CFG.keys = cloneKeys(CFG_DEF.keys); saveCfg(); syncKeys(); $('keysMsg').textContent = 'Controles restablecidos: D F J K y flechas, Espacio, Shift derecho, Esc o P.'; };
+syncKeys();
 // ---- volumen
-const VOLS = [['master','General'], ['drums','Batería'], ['bass','Bajo'], ['pad','Acordes y armonía'], ['lead','Tu melodía (las notas que tocas)'],
+const VOLS = [['master','General'], ['drums','Batería'], ['bass','Bajo'], ['pad','Acordes y armonía'], ['lead','Voz de tu personaje (tus notas)'],
               ['foe','Voz del enemigo'], ['cues','Avisos (cuenta atrás, carga, grito, flechas)'], ['sfx','Efectos (golpes, parry, daño)'], ['hit','Hitsound al acertar']];
 $('vols').innerHTML = VOLS.map(([k, name]) => `<div class="row"><label for="vol-${k}">${name}</label><input type="range" id="vol-${k}" min="0" max="${k === 'master' ? 100 : 150}" step="5"><output id="out-vol-${k}"></output></div>`).join('');
 function syncVols(){
@@ -1209,12 +1360,13 @@ $('volTest').onclick = () => {
   kick(t0, tmp.drums); hat(t0 + 0.11, tmp.drums); snare(t0 + 0.21, tmp.drums);
   synth(mf(45), t0 + sp, 0.35, 'sawtooth', 0.14, tmp.bass, 500);
   [57, 60, 64].forEach(m => synth(mf(m), t0 + 2*sp, 0.4, 'triangle', 0.05, tmp.pad, 1800));
-  [69, 72, 76].forEach((m, i) => synth(mf(m), t0 + 3*sp + i*0.12, 0.11, 'square', 0.06, tmp.lead, 3000));
-  [57, 60, 64].forEach((m, i) => synth(mf(m), t0 + 4*sp + i*0.12, 0.11, 'sawtooth', 0.07, tmp.foe, 2000));
+  [69, 72, 76].forEach((m, i) => singVoice(m, t0 + 3*sp + i*0.12, 0.11, tmp.lead, VOICE_VOL, VOICES.knight));
+  const fp = VOICES[ENEMIES[S.enemyId].kind];
+  [69, 72, 76].forEach((m, i) => singVoice(m + fp.shift, t0 + 4*sp + i*0.12, 0.11, tmp.foe, VOICE_VOL, fp));
   synth(1320, t0 + 5*sp, 0.08, 'square', 0.08, tmp.cues);
   const t6 = t0 + 6*sp; tone(1320, t6, 0.12, 'square', 0.12, sfxBus); tone(1980, t6 + 0.02, 0.1, 'square', 0.08, sfxBus);
   const t7 = t0 + 7*sp; noise(t7, 0.03, 0.5, 'highpass', 5000, hitBus); tone(2100, t7, 0.04, 'square', 0.1, hitBus);
-  $('volMsg').textContent = 'Suena en orden: batería, bajo, acordes, tu melodía, voz del enemigo, aviso, efecto de parry y hitsound.' + (CFG.vol.hit ? '' : ' (El hitsound está en mudo.)');
+  $('volMsg').textContent = 'Suena en orden: batería, bajo, acordes, la voz de tu personaje, la voz del rival, aviso, efecto de parry y hitsound.' + (CFG.vol.hit ? '' : ' (El hitsound está en mudo.)');
 };
 syncVols();
 // ---- calibracion: 20 pulsos a 100 BPM, se ignoran los 4 primeros, se usa la mediana
@@ -1267,18 +1419,25 @@ $('calV').onclick = () => startCalib('visual');
 $('calCircle').addEventListener('pointerdown', e => { e.preventDefault(); calTap(e.timeStamp); });
 // ---- voz de la Banshee
 $('voiceBase').innerHTML = Array.from({length: 30}, (_, i) => 55 + i).map(m => `<option value="${m}">${NOTE_NAMES[m%12]}${Math.floor(m/12) - 1}</option>`).join('');
-$('voiceBase').value = VOICE.base;
-$('voiceBase').onchange = () => { VOICE.base = +$('voiceBase').value; };
+const vslot = () => VOICE[$('voiceSlot').value];
+const voiceInfo = () => { const V = vslot(); $('voiceMsg').textContent = V.buffers.length ? `${V.buffers.length} muestra(s) cargada(s) para ${$('voiceSlot').value === 'pj' ? 'tu personaje' : 'el rival'}.` : 'Usando la voz sintetizada.'; };
+$('voiceBase').value = 69;
+$('voiceSlot').onchange = () => { $('voiceBase').value = vslot().base; voiceInfo(); };
+$('voiceBase').onchange = () => { vslot().base = +$('voiceBase').value; };
 $('voiceFile').onchange = async e => {
   audio(); const files = [...e.target.files]; let ok = 0;
-  for (const f of files){ try { VOICE.buffers.push(await ac.decodeAudioData(await f.arrayBuffer())); ok++; } catch(err){} }
-  $('voiceMsg').textContent = `${VOICE.buffers.length} muestra(s) cargada(s).` + (ok < files.length ? ` ${files.length - ok} no se pudieron leer.` : '');
+  for (const f of files){ try { vslot().buffers.push(await ac.decodeAudioData(await f.arrayBuffer())); ok++; } catch(err){} }
+  voiceInfo(); if (ok < files.length) $('voiceMsg').textContent += ` ${files.length - ok} no se pudieron leer.`;
   e.target.value = '';
 };
-$('voiceTest').onclick = () => { audio(); [69,72,76,81,79,76,72,69].forEach((m, i) => singVoice(m, ac.currentTime + 0.05 + i*0.3, 0.28, master, STYLES.goth.leadVol)); };
-$('voiceClear').onclick = () => { VOICE.buffers = []; $('voiceMsg').textContent = 'Usando la voz sintetizada.'; };
+$('voiceTest').onclick = () => {
+  audio(); const pf = $('voiceSlot').value === 'pj' ? VOICES.knight : VOICES[ENEMIES[S.enemyId].kind];
+  [69,72,76,81,79,76,72,69].forEach((m, i) => singVoice(m + pf.shift, ac.currentTime + 0.05 + i*0.3, 0.28, master, VOICE_VOL, pf));
+  $('voiceMsg').textContent = `Suena: ${pf.name}.`;
+};
+$('voiceClear').onclick = () => { vslot().buffers = []; voiceInfo(); };
 syncOpts();
-window.claude?.hot?.snapshot?.(() => S && S.state !== 'end' ? {enemyId:S.enemyId, diffId:S.diffId, php:S.php, ehp:S.ehp, potions:S.potions, turn:S.turn} : {});
+window.claude?.hot?.snapshot?.(() => S && S.state !== 'end' ? {enemyId:S.enemyId, diffId:S.diffId, php:S.php, ehp:S.ehp, potions:S.potions, turn:S.turn, slots:S.slots} : {});
 const start = data => { setRival('golem'); newGame(data && data.enemyId ? data : null); requestAnimationFrame(draw); };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

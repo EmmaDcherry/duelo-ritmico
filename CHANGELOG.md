@@ -1,5 +1,19 @@
 # Cambios
 
+## v1.1.0
+- **Todos cantan:** tu caballero canta tus notas y cada rival canta las suyas con su
+  propia voz (gólem grave, duende agudo y nasal, juez robótico de chiptune, muñeco
+  brillante de J-pop, banshee fantasmal). El instrumento del estilo acompaña por debajo.
+- **Grito de la Banshee:** la cabeza y la boca se hacen enormes, salen ondas y la
+  pantalla tiembla. Se ve por encima de las flechas.
+- **Controles editables** (menú → Controles): dos teclas por acción para las cuatro
+  flechas, esquivar, devolver flecha y pausa. Se guardan en tu equipo.
+- **Hechizos** (en tu turno, opción 3): Rayo y Bola de fuego (8d6, salvación de
+  Destreza para la mitad, espacio de nivel 3) y Proyectil mágico (3 dardos de 1d4+1
+  que nunca fallan, espacio de nivel 1). Espacios por duelo: 2 de nivel 1 y 1 de nivel 3.
+  El gólem resiste el fuego; la banshee resiste el fuego y el rayo.
+- Pestaña **Voces**: las muestras de voz se pueden cargar para tu personaje o para el rival.
+
 ## v1.0.0
 Primera versión en el repositorio.
 

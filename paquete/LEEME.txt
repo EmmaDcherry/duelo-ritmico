@@ -12,7 +12,7 @@ tipografia decorativa; sin internet usa una tipografia del sistema.
 
 Controles
 ---------
-- Flechas o D F J K: tocar las flechas
+- Flechas o D F J K: tocar las flechas (se pueden cambiar en Controles)
 - ESPACIO: esquivar ataques inbloqueables (cuando el enemigo brilla en rojo)
   y esquivar las flechas que cruzan el campo de batalla
 - SHIFT DERECHO: devolver al jefe la flecha del campo (solo en el momento exacto)
@@ -39,6 +39,14 @@ Reglas
   dano y quedas aturdido: la pantalla se pone casi negra y borrosa y se aclara poco
   a poco. Salvacion de Constitucion d20+2 vs CD 14: si la pasas, 3 s; si no, 5 s.
 - Sin recibir dano en toda la secuencia = contraataque con ventaja.
+
+Controles: menu (Esc) > Controles. Puedes cambiar las teclas de las flechas,
+esquivar, devolver flecha y pausa (dos teclas por accion).
+
+Hechizos: en tu turno, opcion 3. Rayo y Bola de fuego (8d6, el rival tira
+salvacion de Destreza para recibir la mitad) y Proyectil magico (3 dardos de
+1d4+1 que nunca fallan). Por duelo tienes 2 espacios de nivel 1 y 1 de nivel 3.
+El golem resiste el fuego; la Banshee resiste el fuego y el rayo.
 
 Volumen: menu (Esc) > Volumen. Hay un deslizador para cada parte: general, bateria,
 bajo, acordes, tu melodia, voz del enemigo, avisos, efectos y hitsound al acertar.
