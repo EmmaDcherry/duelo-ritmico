@@ -11,6 +11,11 @@
   - Eliges qué pista es la melodía y contra qué rival suena (o contra todos).
   - «Escuchar» la toca como en un ataque. Cada ataque sigue la canción donde se quedó.
   - Se guardan en tu equipo.
+- **Banshee con sprites nuevos** (dibujos aportados por EmmaDcherry), animada:
+  - flota, respira y se balancea, con un eco fantasmal y un aura morada;
+  - cuando canta sus notas alterna al azar la garra con llama y la calavera;
+  - al cargar un inbloqueable lanza la calavera, y al recibir daño se retuerce;
+  - al gritar usa la pose del grito: la cabeza se le hace enorme, tiembla y salen ondas moradas.
 - **Canción de ejemplo original «Choque de aceros»** (160 BPM, 16 compases, 4 pistas):
   se carga desde el menú y va en la carpeta `ejemplos/` de los zips, con la guía
   `COMO-HACER-CANCIONES.txt`.
