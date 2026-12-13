@@ -67,7 +67,7 @@ y la guía para hacerlas está en [`ejemplos/COMO-HACER-CANCIONES.txt`](ejemplos
 ## Créditos
 
 - Juego: EmmaDcherry. La música de los combates y las voces se generan en el propio juego.
-- Sprites de la caballera y de la Banshee: aportados por EmmaDcherry.
+- Sprites de la caballera, la Banshee y el duende de ¡Tamaulipas!: aportados por EmmaDcherry.
 - Invocación «Gata bajo la lluvia»: sprites de la cantante aportados por EmmaDcherry.
   Canción «Gata bajo la lluvia», de Rafael Pérez-Botija (popularizada por Rocío Dúrcal);
   versión interpretada por Ado. El audio no viene con el juego: cada jugador usa su propio archivo.

@@ -16,6 +16,10 @@
   - cuando canta sus notas alterna al azar la garra con llama y la calavera;
   - al cargar un inbloqueable lanza la calavera, y al recibir daño se retuerce;
   - al gritar usa la pose del grito: la cabeza se le hace enorme, tiembla y salen ondas moradas.
+- **Duende de ¡Tamaulipas! con sprites nuevos** (dibujos aportados por EmmaDcherry):
+  entra corriendo, en cada ráfaga dispara con una pose al azar (de pie, agachado o avanzando)
+  con fogonazo y retroceso, entre ráfagas el fogonazo se apaga, y se va volando al cielo
+  disparando hacia arriba.
 - **Canción de ejemplo original «Choque de aceros»** (160 BPM, 16 compases, 4 pistas):
   se carga desde el menú y va en la carpeta `ejemplos/` de los zips, con la guía
   `COMO-HACER-CANCIONES.txt`.
