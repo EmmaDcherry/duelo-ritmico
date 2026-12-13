@@ -2171,6 +2171,8 @@ $('midiExample').onclick = () => {
   const b = Uint8Array.from(atob(MIDI_EXAMPLE), c => c.charCodeAt(0)).buffer;
   if (midiAdd('Choque de aceros (ejemplo)', b)) $('midiMsg').textContent = 'Ejemplo cargado: 4 pistas (Melodía, Bajo, Acordes, Batería), 160 BPM, 16 compases en frases de 4.';
 };
+// en la pagina de claude.ai no se pueden bajar .mid: ahi el ejemplo esta en el repo (carpeta ejemplos)
+if (window.claude && window.claude.use) $('midiDownload').hidden = true;
 $('midiDownload').onclick = () => {
   const a = document.createElement('a'); a.href = 'data:audio/midi;base64,' + MIDI_EXAMPLE; a.download = 'choque-de-aceros.mid'; a.click();
 };
