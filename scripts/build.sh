@@ -13,6 +13,7 @@ rm -rf dist && mkdir -p "$T/html/DueloRitmico" "$T/exe/DueloRitmico"
 # 1) el juego con su numero de version
 sed "s|<span id=\"gameVer\">dev</span>|<span id=\"gameVer\">$VER</span>|" juego/DueloRitmico.html > "$T/html/DueloRitmico/DueloRitmico.html"
 cp paquete/LEEME.txt "paquete/Jugar (Windows).bat" paquete/jugar-linux.sh "$T/html/DueloRitmico/"
+cp -r ejemplos "$T/html/DueloRitmico/"
 
 # 2) lanzadores: llevan el juego dentro
 cp "$T/html/DueloRitmico/DueloRitmico.html" lanzador/DueloRitmico.html
@@ -23,6 +24,7 @@ cp "$T/html/DueloRitmico/DueloRitmico.html" lanzador/DueloRitmico.html
 )
 cp paquete/LEEME-exe.txt "$T/exe/DueloRitmico/LEEME.txt"
 cp paquete/LEEME.txt "$T/exe/DueloRitmico/LEEME-juego.txt"
+cp -r ejemplos "$T/exe/DueloRitmico/"
 
 # 3) zips
 (cd "$T/html" && zip -qr "../../DueloRitmico-$VER-html.zip" DueloRitmico)

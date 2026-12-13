@@ -1,0 +1,44 @@
+COMO HACER TUS PROPIAS CANCIONES PARA DUELO RITMICO
+==================================================
+
+El juego acepta canciones MIDI (.mid). Las tocas con sus propios sonidos:
+- la pista de MELODIA se convierte en tus flechas (y tu personaje la canta),
+- el BAJO y la BATERIA suenan de fondo,
+- cualquier otra pista (acordes, cuerdas...) suena como acompanamiento.
+
+Ejemplo: choque-de-aceros.mid (en esta carpeta, o en el juego: menu > Musica >
+"Descargar el ejemplo"). Abrelo en tu programa y mira como esta armado.
+
+Programas gratis
+----------------
+- BeepBox (en el navegador: beepbox.co). Lo mas facil. Para exportar:
+  menu "File" > "Export Song" > formato ".mid".
+- LMMS (en CachyOS:  sudo pacman -S lmms). Mas completo. Para exportar:
+  "Proyecto" > "Exportar MIDI".
+- Cualquier otro (FL Studio, MuseScore, Reaper...) que exporte MIDI.
+
+Reglas para que quede bien en el juego
+--------------------------------------
+1. Compas de 4/4. El tempo de la cancion es el del combate (150-180 BPM se siente
+   como batalla; el juego acepta de 50 a 260).
+2. Piensa en FRASES DE 4 COMPASES. El rival canta el 1er compas de cada frase
+   (siempre perfecto) y tu respondes los otros 3.
+3. Pon nombre a las pistas: una que se llame "Melodia" (o "Lead"/"Voz") y otra
+   "Bajo". Si no, el juego elige la mas aguda como melodia y la mas grave como bajo.
+   En el menu puedes cambiar que pista es la melodia.
+4. La bateria va en el canal 10 (en BeepBox: el canal de percusion). Bombo 35-36,
+   caja 38-40, platillos y hi-hat 42-59.
+5. La melodia de una nota a la vez. Si pones 2 o 3 notas juntas en la melodia,
+   salen 2 o 3 flechas a la vez.
+6. Las notas largas (una negra y media o mas) son flechas que hay que mantener.
+7. Deja MEDIO COMPAS SIN MELODIA al final de algunas frases (compases 8, 12, 16...):
+   ahi el juego coloca los golpes inbloqueables. Si no hay hueco, lo hace el.
+8. En Hard sale como mucho una flecha por corchea (las semicorcheas suenan pero
+   no son flecha); en Impossible, todas.
+9. La cancion se repite si el ataque dura mas, y cada ataque sigue donde se quedo
+   el anterior. 16 o 32 compases es una buena duracion.
+
+Cargarla en el juego
+--------------------
+Menu (Esc) > Musica > Archivos MIDI. En "Suena contra" eliges el rival (o todos).
+"Escuchar" la toca como en un ataque. Se guarda en tu equipo.

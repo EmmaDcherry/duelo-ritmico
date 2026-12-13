@@ -68,6 +68,7 @@ input[type=range]{width:100%;accent-color:var(--gold);min-height:36px}
 input[type=file]{font-size:14px;color:var(--dim)}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}
 .chk input{width:20px;height:20px;accent-color:var(--gold)}
+.midiItem{border:1px solid #2c4a40;border-radius:8px;padding:4px 12px;margin:10px 0}
 .cal{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin:8px 0}
 #calCircle{width:84px;height:84px;border-radius:50%;border:3px solid var(--ink);flex:none;cursor:pointer}
 #calCircle.lit{background:var(--gold);border-color:var(--gold)}
@@ -98,7 +99,7 @@ input[type=file]{font-size:14px;color:var(--dim)}
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuTitle">
     <div class="mhead"><h2 id="menuTitle">Menú</h2><button id="resumeBtn" type="button" class="main">Continuar (Esc)</button></div>
     <div class="tabs">
-      <button type="button" data-tab="duelo">Duelo</button><button type="button" data-tab="ajustes">Ajustes y calibración</button><button type="button" data-tab="volumen">Volumen</button><button type="button" data-tab="controles">Controles</button><button type="button" data-tab="voz">Voces</button><button type="button" data-tab="creditos">Créditos</button>
+      <button type="button" data-tab="duelo">Duelo</button><button type="button" data-tab="ajustes">Ajustes y calibración</button><button type="button" data-tab="volumen">Volumen</button><button type="button" data-tab="controles">Controles</button><button type="button" data-tab="musica">Música</button><button type="button" data-tab="voz">Voces</button><button type="button" data-tab="creditos">Créditos</button>
     </div>
     <section id="tab-duelo">
       <h3>Tu personaje</h3>
@@ -137,6 +138,13 @@ input[type=file]{font-size:14px;color:var(--dim)}
       <div class="cal"><button id="keysReset" type="button">Restablecer controles</button></div>
       <p id="keysMsg" class="hint"></p>
     </section>
+    <section id="tab-musica" hidden>
+      <p>Usa tus propias canciones en los ataques. Haz la canción en BeepBox, LMMS o cualquier programa de música y expórtala como <b>MIDI (.mid)</b>. El juego la toca con sus propios sonidos: la pista de <b>melodía</b> se convierte en tus flechas, el bajo y la batería (canal 10) suenan de fondo, y el rival canta el primer compás de cada frase de 4. Los inbloqueables, las trampas y las flechas del campo se colocan solos.</p>
+      <div class="row"><label for="midiFile">Archivos MIDI</label><input type="file" id="midiFile" accept=".mid,.midi,audio/midi,audio/x-midi" multiple><span></span></div>
+      <div class="cal"><button id="midiExample" type="button">Cargar canción de ejemplo</button><button id="midiDownload" type="button">Descargar el ejemplo (.mid)</button></div>
+      <p id="midiMsg" class="hint">Consejos: compás de 4/4, frases de 4 compases, una pista llamada «Melodía» (o «Lead») y otra «Bajo». Deja medio compás sin melodía al final de algunas frases: ahí caen los inbloqueables. Si una canción suena contra un rival, cada ataque sigue la canción donde se quedó.</p>
+      <div id="midiList"></div>
+    </section>
     <section id="tab-voz" hidden>
       <p>Todos cantan: tu caballero canta tus notas y el rival canta las suyas, cada uno con su voz sintetizada (el gólem grave, el duende agudo y nasal, el juez robótico de chiptune…). Para probar en tu PC puedes cargar muestras cortas (una sílaba por archivo: wav, ogg o mp3): el juego las afina nota por nota, como los «chromatics» de FNF. Si cargas varias, alterna entre ellas.</p>
       <div class="row"><label for="voiceSlot">Cargar para</label><select id="voiceSlot"><option value="pj">Tu personaje</option><option value="rival">El rival</option></select><span></span></div>
@@ -162,6 +170,7 @@ input[type=file]{font-size:14px;color:var(--dim)}
     <section id="tab-creditos" hidden>
       <p><b>Duelo Rítmico</b> · juego de EmmaDcherry. La música de los combates y las voces se generan en el propio juego.</p>
       <p><b>Caballera</b> · sprites aportados por EmmaDcherry.</p>
+      <p><b>Canción de ejemplo «Choque de aceros»</b> · compuesta para este juego (MIDI libre para que la modifiques).</p>
       <p><b>Invocación «Gata bajo la lluvia»</b> · sprites de la cantante aportados por EmmaDcherry. Canción «Gata bajo la lluvia», de Rafael Pérez-Botija (popularizada por Rocío Dúrcal); versión interpretada por Ado. El audio no viene con el juego: cada jugador usa su propio archivo.</p>
       <p><b>Invocación «¡Tamaulipas!»</b> · audio del meme «Tamaulipas» (YouTube Shorts). Duende con ametralladora dibujado por el juego.</p>
       <p class="hint">Los derechos de las canciones y audios pertenecen a sus autores. Si eres autor de alguno y quieres que se quite, abre un issue en el repositorio del juego.</p>
@@ -502,6 +511,7 @@ function stepFn(tr, s, t){
   const st = I.style, chip = st.kit === 'chip';
   if (e.charge) chargeSfx(t, e.charge*d, G.cues);
   if (e.pad) e.pad.forEach(n => synth(mf(n), t, d*16, 'square', 0.022, G.pad, 1300));
+  if (e.extra) e.extra.forEach(x => synth(mf(x.m), t, d*x.len*0.95, 'triangle', 0.03, G.pad, 2200));   // acompanamiento de un MIDI
   if (e.slam === 2) screamSfx(t, G.cues);
   else if (e.slam === 3){ kick(t, G.cues); tone(70, t, 0.5, 'sine', 0.9, G.cues, 35); noise(t, 0.08, 0.9, 'highpass', 1800, G.cues); noise(t, 0.6, 0.5, 'lowpass', 900, G.cues); tone(330, t, 0.25, 'square', 0.12, G.cues, 300); }
   else if (e.slam){ kick(t, G.cues); noise(t, 0.35, 0.4, 'lowpass', 1200, G.cues); }
@@ -654,6 +664,199 @@ function makeSong(atk, D, diffId, style, key){
   return {notes, bars, beat, bpm, stepMs, ev, style, label, foe, dodgeCount: dodges.length, projCount: projs.length, flight, end: bars*4*beat};
 }
 
+// ---------- Canciones MIDI del jugador ----------
+// Lee un .mid (formato 0 o 1): tempo, nombre de pistas y notas. Cada pista/canal es una "parte";
+// el canal 10 es bateria. Todo se cuantiza a semicorcheas, la rejilla del secuenciador.
+function parseMidi(buf){
+  const d = new Uint8Array(buf); let p = 0;
+  const str = n => String.fromCharCode(...d.subarray(p, p + n));
+  const u32 = () => ((d[p++] << 24) | (d[p++] << 16) | (d[p++] << 8) | d[p++]) >>> 0, u16 = () => (d[p++] << 8) | d[p++];
+  const vlq = () => { let v = 0, b; do { b = d[p++]; v = v*128 + (b & 127); } while (b & 128 && p < d.length); return v; };
+  if (str(4) !== 'MThd') throw new Error('no es un archivo MIDI');
+  p = 4; const hl = u32(); u16(); const ntr = u16(), div = u16(); p = 8 + hl;
+  if (div & 0x8000) throw new Error('usa tiempo SMPTE: expórtalo con tiempo musical');
+  let tempo = null, title = ''; const parts = new Map();
+  for (let ti = 0; ti < ntr && p + 8 <= d.length; ){
+    const id = str(4); p += 4; const l = u32(), end = Math.min(d.length, p + l);
+    if (id !== 'MTrk'){ p = end; continue; }
+    let tick = 0, run = 0, name = ''; const on = {}, prog = {};
+    while (p < end){
+      tick += vlq(); let st = d[p];
+      if (st & 0x80) p++; else st = run;
+      if (st === 0xFF){
+        const type = d[p++], ln = vlq();
+        if (type === 0x51 && ln === 3 && (!tempo || tick < tempo.tick)) tempo = {tick, us: (d[p] << 16) | (d[p+1] << 8) | d[p+2]};
+        if (type === 0x03 && ln){ name = new TextDecoder().decode(d.subarray(p, p + ln)).trim(); if (ti === 0 && !title) title = name; }
+        p += ln; continue;
+      }
+      if (st === 0xF0 || st === 0xF7){ p += vlq(); continue; }
+      if (!(st & 0x80)){ p = end; break; }   // datos rotos: se salta la pista
+      run = st; const hi = st >> 4, ch = st & 15;
+      if (hi === 0xC){ prog[ch] = d[p++]; continue; }
+      if (hi === 0xD){ p++; continue; }
+      const a = d[p++], v = d[p++], key = ch*128 + a;
+      if (hi === 0x9 && v > 0) (on[key] = on[key] || []).push(tick);
+      else if (hi === 0x8 || hi === 0x9){
+        const st0 = on[key] && on[key].shift(); if (st0 === undefined) continue;
+        const pk = ti + ':' + ch; if (!parts.has(pk)) parts.set(pk, {ti, ch, name: '', notes: [], prog: prog[ch]});
+        parts.get(pk).notes.push({tick: st0, dur: tick - st0, m: a});
+      }
+    }
+    // una pista con varios canales (MIDI formato 0): cada canal se nombra por su instrumento
+    const mine = [...parts.values()].filter(P => P.ti === ti);
+    for (const P of mine){ if (P.prog === undefined) P.prog = prog[P.ch]; if (!P.name) P.name = mine.length > 1 ? (P.ch === 9 ? 'Batería' : GM_FAMILY[(P.prog || 0) >> 3]) : name; }
+    p = end; ti++;
+  }
+  const q = div/4, list = [...parts.values()].filter(P => P.notes.length);
+  if (!list.length) throw new Error('no tiene notas');
+  let first = Infinity;
+  list.forEach(P => { P.notes = P.notes.map(n => ({s: Math.round(n.tick/q), len: Math.max(1, Math.round(n.dur/q)), m: n.m})).sort((a, b) => a.s - b.s || b.m - a.m); first = Math.min(first, P.notes[0].s); });
+  const off = Math.floor(first/16)*16; let steps = 0;
+  list.forEach((P, i) => {
+    P.notes.forEach(n => { n.s -= off; steps = Math.max(steps, n.s + n.len); });
+    P.drum = P.ch === 9; P.avg = P.notes.reduce((a, n) => a + n.m, 0)/P.notes.length;
+    if (!P.name) P.name = P.drum ? 'Batería' : `Pista ${i + 1}`;
+  });
+  list.forEach(P => { if (list.filter(o => o.name === P.name).length > 1) P.name += ` (canal ${P.ch + 1})`; });
+  const tonal = list.filter(P => !P.drum);
+  const named = re => tonal.find(P => re.test(P.name));
+  const lead = named(/mel|lead|voz|voice|canto|cant|solo/i) || [...tonal].filter(P => P.notes.length >= 8).sort((a, b) => b.avg - a.avg)[0] || tonal[0];
+  const bass = named(/bass|bajo/i) || tonal.find(P => P !== lead && P.prog >> 3 === 4) || tonal.filter(P => P !== lead && P.avg < 55).sort((a, b) => a.avg - b.avg)[0];
+  return {title, bpm: Math.max(50, Math.min(260, Math.round(tempo ? 60e6/tempo.us : 120))), steps: Math.ceil(steps/16)*16, parts: list,
+          lead: list.indexOf(lead), bass: bass ? list.indexOf(bass) : -1};
+}
+const GM_FAMILY = ['Piano', 'Percusión afinada', 'Órgano', 'Guitarra', 'Bajo', 'Cuerdas', 'Conjunto', 'Metales', 'Lengüeta', 'Flauta', 'Synth lead', 'Synth pad', 'Synth FX', 'Étnico', 'Percusión', 'Efectos'];
+const GM_KICK = [35, 36], GM_SNARE = [37, 38, 39, 40, 41, 43, 45, 47, 48, 50], GM_HAT = [42, 44, 46, 49, 51, 52, 53, 55, 57, 59];
+// arma un ataque con una cancion MIDI: suena tal cual (bateria, bajo y acompanamiento con los sonidos del
+// estilo del rival) y la pista de melodia se convierte en tus flechas. El enemigo canta el primer compas de
+// cada frase. Inbloqueables, trampas y flechas del campo se colocan solos, como en la musica al azar.
+// La cancion sigue donde se quedo en el ataque anterior y vuelve a empezar al terminar.
+function midiSong(X, atk, D, diffId, style, preview){
+  const M = X.M;
+  if (atk.boss) D = {...D, traps: D.traps*1.35};
+  const bpm = M.bpm, beat = 60000/bpm, stepMs = beat/4, songBars = Math.max(1, M.steps/16);
+  const bars = Math.max(4, Math.round(atk.secs*1000/(beat*4)/4)*4);
+  const pos = preview ? 0 : (S.midiAt[X.id] || 0) % songBars;
+  if (!preview) S.midiAt[X.id] = (pos + bars) % songBars;
+  const ev = Array.from({length: (bars+2)*16}, () => ({}));
+  for (let b = 0; b < 4; b++) ev[b*4].click = b === 3 ? 1320 : 880;
+  const groups = new Map();
+  for (let b = 0; b < bars; b++){
+    const src = (pos + b) % songBars, base = (b+1)*16, lo = src*16, hi = lo + 16;
+    M.parts.forEach((P, pi) => {
+      for (const n of P.notes){
+        if (n.s < lo) continue; if (n.s >= hi) break;
+        const e = ev[base + n.s - lo];
+        if (P.drum){ if (GM_KICK.includes(n.m)) e.kick = 1; else if (GM_SNARE.includes(n.m)) e.snare = 1; else if (GM_HAT.includes(n.m)) e.hat = 1; else e.snare = 1; }
+        else if (pi === X.lead){ const abs = base + n.s - lo, g = groups.get(abs); if (g){ g.ms.push(n.m); g.len = Math.max(g.len, n.len); } else groups.set(abs, {abs, ms: [n.m], len: n.len, ph: b%4}); }
+        else if (pi === M.bass){ if (!e.bass || n.m < e.bass){ e.bass = n.m; e.bassLen = n.len; } }
+        else { e.extra = e.extra || []; if (e.extra.length < 4) e.extra.push({m: n.m, len: n.len}); }
+      }
+    });
+  }
+  let mel = [...groups.values()].sort((a, b) => a.abs - b.abs);
+  // inbloqueables al final de algunas frases: se calla la melodia en la segunda mitad del compas
+  const phrases = Math.floor(bars/4), dodges = [];
+  const want = phrases < 2 ? 0 : Math.max(1, Math.round((phrases - 1)*(diffId === 'imp' ? 0.5 : 0.34)*(atk.boss ? 1.6 : 1)));
+  const cand = Array.from({length: Math.max(0, phrases - 1)}, (_, i) => (i+1)*4 + 3).filter(b => b < bars);
+  const free = cand.filter(b => !mel.some(n => n.abs >= (b+1)*16 + 9 && n.abs < (b+2)*16));
+  const dodgeBars = new Set();
+  while (dodgeBars.size < Math.min(want, cand.length)){ const pool = free.filter(b => !dodgeBars.has(b)); dodgeBars.add(pick(pool.length ? pool : cand.filter(b => !dodgeBars.has(b)))); }
+  for (const b of dodgeBars){
+    const base = (b+1)*16;
+    mel = mel.filter(n => n.abs < base + 9 || n.abs >= base + 16);
+    ev[base+9].charge = 3; ev[base+12].slam = atk.scream ? 2 : atk.boss ? 3 : 1; dodges.push(base+12);
+  }
+  // chart: flechas siguiendo la melodia (en Hard como mucho una por corchea)
+  const minGap = D.sub === 2 ? 2 : 1, notes = [], foe = [], busy = [-1e9,-1e9,-1e9,-1e9], fBusy = [-1e9,-1e9,-1e9,-1e9];
+  let prevMidi = null, prevLane = rint(0, 3), lastAbs = -99;
+  mel.forEach((n, i) => {
+    const next = mel[i+1] ? mel[i+1].abs : n.abs + 16, dz = dodges.find(dd => dd > n.abs && dd <= next);
+    n.len = Math.max(1, Math.min(n.len, next - n.abs, dz !== undefined ? dz - n.abs - 3 : 99));
+    const top = Math.max(...n.ms); let sing = top; while (sing > 81) sing -= 12; while (sing < 57) sing += 12;
+    const foeBar = n.ph === 0, chord = Math.min(2, n.ms.length - 1);
+    if (!foeBar && n.abs - lastAbs < minGap){ ev[n.abs].lead = {midi: sing, len: n.len, chord: 0, foe: false}; return; }   // suena pero sin flecha
+    const t = (n.abs - 16)*stepMs, dlt = prevMidi === null ? 0 : top - prevMidi;
+    let lane = prevMidi === null ? rint(0, 3) : dlt >= 3 ? 2 : dlt > 0 ? 3 : dlt === 0 ? prevLane : dlt > -3 ? 0 : 1;
+    const bz = foeBar ? fBusy : busy;
+    if (bz[lane] > t - stepMs*0.9){ const fr = [0,1,2,3].filter(l => bz[l] <= t - stepMs*0.9); if (!fr.length) return; lane = pick(fr); }
+    const hold = n.len >= 6, len = hold ? (n.len - 1)*stepMs : 0;
+    const extra = [], fr = [0,1,2,3].filter(l => l !== lane && bz[l] <= t - stepMs*0.9);
+    while (!hold && extra.length < chord && fr.length) extra.push(fr.splice(Math.floor(Math.random()*fr.length), 1)[0]);
+    ev[n.abs].lead = {midi: sing, len: n.len, chord: extra.length, foe: foeBar};
+    const dest = foeBar ? foe : notes;
+    dest.push({t, lane, len, trap: false, done: false}); bz[lane] = t + len;
+    extra.forEach(l2 => { dest.push({t, lane: l2, len: 0, trap: false, done: false}); bz[l2] = t; });
+    prevMidi = top; prevLane = lane; if (!foeBar) lastAbs = n.abs;
+  });
+  const grid = 4/D.sub, slots = 16/grid;
+  for (let b = 0; b < bars; b++){
+    if (b%4 === 0 || dodgeBars.has(b) || Math.random() > D.traps) continue;
+    const abs = (b+1)*16 + rint(0, slots-1)*grid, t = (abs - 16)*stepMs;
+    if (mel.some(n => Math.abs(n.abs - abs) < grid)) continue;
+    const fr = [0,1,2,3].filter(l => !notes.some(n => n.lane === l && t > n.t - stepMs*1.5 && t < n.t + n.len + stepMs*1.5)); if (!fr.length) continue;
+    notes.push({t, lane: pick(fr), len: 0, trap: true, done: false});
+  }
+  for (const dd of dodges) notes.push({t: (dd - 16)*stepMs, lane: -1, len: 0, trap: false, dodge: true, done: false});
+  const flight = diffId === 'imp' ? 1100 : 1500, projWant = Math.max(1, Math.round(atk.secs/(diffId === 'imp' ? 10 : 20))), pc = [], projs = [];
+  for (let b = 1; b < bars; b++) for (let q = 0; q < 16; q += 2){
+    const abs = (b+1)*16 + q, t = (abs - 16)*stepMs;
+    if (t < flight + 200 || dodges.some(dd => Math.abs(dd - abs) < 10) || notes.some(n => Math.abs(n.t - t) < stepMs*1.6)) continue;
+    pc.push(abs);
+  }
+  while (projs.length < projWant && pc.length){ const a = pc.splice(Math.floor(Math.random()*pc.length), 1)[0]; if (projs.every(x => Math.abs(x - a) >= 24)) projs.push(a); }
+  for (const a of projs){ notes.push({t: (a - 16)*stepMs, lane: -2, len: 0, trap: false, proj: true, done: false}); const launch = a - Math.round(flight/stepMs); if (launch >= 16) ev[launch].twang = 1; }
+  notes.sort((a, b) => a.t - b.t);
+  return {notes, bars, beat, bpm, stepMs, ev, style, label: `«${X.name}» · MIDI · ${bpm} BPM`, foe, dodgeCount: dodges.length, projCount: projs.length, flight, end: bars*4*beat, midi: true};
+}
+// canciones cargadas: {id, name, bytes, lead, use: 'all' | id de rival | 'off', M}
+let MIDIS = [], PREVIEW = 0;
+const MIDI_EXAMPLE = 'TVRoZAAAAAYAAQAFAeBNVHJrAAAAJwD/AxBDaG9xdWUgZGUgYWNlcm9zAP9RAwW42AD/WAQEAhgIAP8vAE1UcmsAAAOMAP8DB01lbG9kaWEAwFEAkEVsgW+ARQABkEhsgW+ASAABkExsgW+ATAABkFFsgW+AUQABkE9sgW+ATwABkExsgW+ATAABkEhsgW+ASAABkExsgW+ATAABkE1sgW+ATQABkExsgW+ATAABkEhsgW+ASAABkEVsgW+ARQABkEhshU+ASACBcZBDbIFvgEMAAZBHbIFvgEcAAZBKbIFvgEoAAZBPbIFvgE8AAZBNbIFvgE0AAZBKbIFvgEoAAZBHbIFvgEcAAZBKbIFvgEoAAZBMbINfgEwAAZBEbIFvgEQAAZBHbIFvgEcAh0GQRWyBb4BFAAGQSGyBb4BIAAGQTGyBb4BMAAGQUWx3gFEAAZBTbHeAUwABkFRsgW+AVAABkFNsgW+AUwABkFFsgW+AUQABkE9sgW+ATwABkE1sgW+ATQABkFFsgW+AUQABkE1sgW+ATQABkEhsgW+ASAABkEpsgW+ASgABkExsgW+ATAABkE1sg1+ATQABkE9sgmeATwABkE1sd4BNAAGQSmyBb4BKAAGQR2yBb4BHAAGQSmyBb4BKAAGQTWyBb4BNAAGQT2yBb4BPAAGQU2yBb4BTAAGQUGyDX4BQAAGQTGyBb4BMAAGQR2yBb4BHAIdBkEpsg1+ASgABkE1sgW+ATQABkFFsgW+AUQABkFZsg1+AVgABkFRsgW+AVAABkFFsgW+AUQABkFRsg1+AVAABkFFsgW+AUQABkExsgW+ATAABkEhsg1+ASAABkExsgW+ATAABkE1sgW+ATQABkE1sgW+ATQABkExsgW+ATAABkE1sgW+ATQABkFFsgW+AUQABkFRsgW+AVAABkFFsgW+AUQABkE1sgW+ATQABkExsgW+ATAABkFBsgW+AUAABkFNsgW+AUwABkFhsg1+AWACHQZBFbIFvgEUAAZBIbIFvgEgAAZBMbIFvgEwAAZBRbHeAUQABkFNsd4BTAAGQVGyBb4BUAAGQU2yBb4BTAAGQUWyBb4BRAAGQT2yBb4BPAAGQTWyBb4BNAAGQTGyBb4BMAAGQSGyBb4BIAAGQRWyBb4BFAAGQSGyBb4BIAAGQSmyBb4BKAAGQTGyDX4BMAAGQT2yBb4BPAAGQTWyBb4BNAAGQSmyBb4BKAAGQR2yBb4BHAAGQQ2yBb4BDAAGQR2yBb4BHAAGQSmyBb4BKAAGQR2yBb4BHAAGQRWyHP4BFAAD/LwBNVHJrAAAEjwD/AwRCYWpvAMEiAJEtYIFvgS0AAZEtYIFvgS0AAZE5YIFvgTkAAZEtYIFvgS0AAZEtYIFvgS0AAZEtYIFvgS0AAZE5YIFvgTkAAZEtYIFvgS0AAZEpYIFvgSkAAZEpYIFvgSkAAZE1YIFvgTUAAZEpYIFvgSkAAZEpYIFvgSkAAZEpYIFvgSkAAZE1YIFvgTUAAZEpYIFvgSkAAZErYIFvgSsAAZErYIFvgSsAAZE3YIFvgTcAAZErYIFvgSsAAZErYIFvgSsAAZErYIFvgSsAAZE3YIFvgTcAAZErYIFvgSsAAZEoYIFvgSgAAZEoYIFvgSgAAZE0YIFvgTQAAZEoYIFvgSgAAZEoYIFvgSgAAZEoYIFvgSgAAZE0YIFvgTQAAZEoYIFvgSgAAZEtYIFvgS0AAZEtYIFvgS0AAZE5YIFvgTkAAZEtYIFvgS0AAZEtYIFvgS0AAZEtYIFvgS0AAZE5YIFvgTkAAZEtYIFvgS0AAZEpYIFvgSkAAZEpYIFvgSkAAZE1YIFvgTUAAZEpYIFvgSkAAZEpYIFvgSkAAZEpYIFvgSkAAZE1YIFvgTUAAZEpYIFvgSkAAZErYIFvgSsAAZErYIFvgSsAAZE3YIFvgTcAAZErYIFvgSsAAZErYIFvgSsAAZErYIFvgSsAAZE3YIFvgTcAAZErYIFvgSsAAZEoYIFvgSgAAZEoYIFvgSgAAZE0YIFvgTQAAZEoYIFvgSgAAZEoYIFvgSgAAZEoYIFvgSgAAZE0YIFvgTQAAZEoYIFvgSgAAZEmYIFvgSYAAZEmYIFvgSYAAZEyYIFvgTIAAZEmYIFvgSYAAZEmYIFvgSYAAZEmYIFvgSYAAZEyYIFvgTIAAZEmYIFvgSYAAZEtYIFvgS0AAZEtYIFvgS0AAZE5YIFvgTkAAZEtYIFvgS0AAZEtYIFvgS0AAZEtYIFvgS0AAZE5YIFvgTkAAZEtYIFvgS0AAZEpYIFvgSkAAZEpYIFvgSkAAZE1YIFvgTUAAZEpYIFvgSkAAZEpYIFvgSkAAZEpYIFvgSkAAZE1YIFvgTUAAZEpYIFvgSkAAZEoYIFvgSgAAZEoYIFvgSgAAZE0YIFvgTQAAZEoYIFvgSgAAZEoYIFvgSgAAZEoYIFvgSgAAZE0YIFvgTQAAZEoYIFvgSgAAZEtYIFvgS0AAZEtYIFvgS0AAZE5YIFvgTkAAZEtYIFvgS0AAZEtYIFvgS0AAZEtYIFvgS0AAZE5YIFvgTkAAZEtYIFvgS0AAZEpYIFvgSkAAZEpYIFvgSkAAZE1YIFvgTUAAZEpYIFvgSkAAZEpYIFvgSkAAZEpYIFvgSkAAZE1YIFvgTUAAZEpYIFvgSkAAZErYIFvgSsAAZErYIFvgSsAAZE3YIFvgTcAAZErYIFvgSsAAZErYIFvgSsAAZErYIFvgSsAAZE3YIFvgTcAAZErYIFvgSsAAZEtYIFvgS0AAZEtYIFvgS0AAZE5YIFvgTkAAZEtYIFvgS0AAZEtYIFvgS0AAZEtYIFvgS0AAZE5YIFvgTkAAZEtYIFvgS0AAP8vAE1UcmsAAAGiAP8DB0Fjb3JkZXMAwjAAkjlAAJI8QACSQECOf4I5AACCPAAAgkAAAZI1QACSOUAAkjxAjn+CNQAAgjkAAII8AAGSN0AAkjtAAJI+QI5/gjcAAII7AACCPgABkjRAAJI4QACSO0COf4I0AACCOAAAgjsAAZI5QACSPEAAkkBAjn+COQAAgjwAAIJAAAGSNUAAkjlAAJI8QI5/gjUAAII5AACCPAABkjdAAJI7QACSPkCOf4I3AACCOwAAgj4AAZI0QACSOEAAkjtAjn+CNAAAgjgAAII7AAGSMkAAkjVAAJI5QI5/gjIAAII1AACCOQABkjlAAJI8QACSQECOf4I5AACCPAAAgkAAAZI1QACSOUAAkjxAjn+CNQAAgjkAAII8AAGSNEAAkjhAAJI7QI5/gjQAAII4AACCOwABkjlAAJI8QACSQECOf4I5AACCPAAAgkAAAZI1QACSOUAAkjxAjn+CNQAAgjkAAII8AAGSN0AAkjtAAJI+QI5/gjcAAII7AACCPgABkjlAAJI8QACSQECOf4I5AACCPAAAgkAAAP8vAE1UcmsAAAbPAP8DB0JhdGVyaWEAmSRuAJkqVQCZMWR3iSQAAIkqAACJMQB5mSpGd4kqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSRuAJkqRneJJAAAiSoAeZkmaQCZKlV3iSYAAIkqAHmZKkZ3iSoAeZkkbgCZKlV3iSQAAIkqAHmZKkZ3iSoAeZkmaQCZKlV3iSYAAIkqAHmZKkZ3iSoAeZkkbgCZKlV3iSQAAIkqAHmZJG4AmSpGd4kkAACJKgB5mSZpAJkqVXeJJgAAiSoAeZkqRneJKgB5mSRuAJkqVXeJJAAAiSoAeZkqRneJKgB5mSZpAJkqVXeJJgAAiSoAeZkqRneJKgB5mSRuAJkqVXeJJAAAiSoAeZkkbgCZKkZ3iSQAAIkqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSpGd4kqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSZkd4kmAHmZJmkAmSZmd4kmAACJJgABmSZnd4kmAAGZLWh3iS0AAZktaXeJLQABmSRuAJkqVQCZMWR3iSQAAIkqAACJMQB5mSpGd4kqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSRuAJkqRneJJAAAiSoAeZkmaQCZKlV3iSYAAIkqAHmZKkZ3iSoAeZkkbgCZKlV3iSQAAIkqAHmZKkZ3iSoAeZkmaQCZKlV3iSYAAIkqAHmZKkZ3iSoAeZkkbgCZKlV3iSQAAIkqAHmZJG4AmSpGd4kkAACJKgB5mSZpAJkqVXeJJgAAiSoAeZkqRneJKgB5mSRuAJkqVXeJJAAAiSoAeZkqRneJKgB5mSZpAJkqVXeJJgAAiSoAeZkqRneJKgB5mSRuAJkqVXeJJAAAiSoAeZkkbgCZKkZ3iSQAAIkqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSpGd4kqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSZkd4kmAHmZJmkAmSZmd4kmAACJJgABmSZnd4kmAAGZLWh3iS0AAZktaXeJLQABmSRuAJkqVQCZMWR3iSQAAIkqAACJMQB5mSpGd4kqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSRuAJkqRneJJAAAiSoAeZkmaQCZKlV3iSYAAIkqAHmZKkZ3iSoAeZkkbgCZKlV3iSQAAIkqAHmZKkZ3iSoAeZkmaQCZKlV3iSYAAIkqAHmZKkZ3iSoAeZkkbgCZKlV3iSQAAIkqAHmZJG4AmSpGd4kkAACJKgB5mSZpAJkqVXeJJgAAiSoAeZkqRneJKgB5mSRuAJkqVXeJJAAAiSoAeZkqRneJKgB5mSZpAJkqVXeJJgAAiSoAeZkqRneJKgB5mSRuAJkqVXeJJAAAiSoAeZkkbgCZKkZ3iSQAAIkqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSpGd4kqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSZkd4kmAHmZJmkAmSZmd4kmAACJJgABmSZnd4kmAAGZLWh3iS0AAZktaXeJLQABmSRuAJkqVQCZMWR3iSQAAIkqAACJMQB5mSpGd4kqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSRuAJkqRneJJAAAiSoAeZkmaQCZKlV3iSYAAIkqAHmZKkZ3iSoAeZkkbgCZKlV3iSQAAIkqAHmZKkZ3iSoAeZkmaQCZKlV3iSYAAIkqAHmZKkZ3iSoAeZkkbgCZKlV3iSQAAIkqAHmZJG4AmSpGd4kkAACJKgB5mSZpAJkqVXeJJgAAiSoAeZkqRneJKgB5mSRuAJkqVXeJJAAAiSoAeZkqRneJKgB5mSZpAJkqVXeJJgAAiSoAeZkqRneJKgB5mSRuAJkqVXeJJAAAiSoAeZkkbgCZKkZ3iSQAAIkqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSpGd4kqAHmZJmkAmSpVd4kmAACJKgB5mSpGd4kqAHmZJG4AmSpVd4kkAACJKgB5mSZkd4kmAHmZJmkAmSZmd4kmAACJJgABmSZnd4kmAAGZLWh3iS0AAZktaXeJLQAA/y8A';
+function midiFor(eid){ const c = MIDIS.filter(x => x.M && (x.use === 'all' || x.use === eid)); return c.length ? pick(c) : null; }
+function midiSave(){ IDB.put('midis', MIDIS.map(x => ({id: x.id, name: x.name, bytes: x.bytes, lead: x.lead, use: x.use}))).catch(() => {}); }
+function midiAdd(name, bytes){
+  const x = {id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name.replace(/\.midi?$/i, ''), bytes, use: 'all'};
+  try { x.M = parseMidi(bytes); x.lead = x.M.lead; if (x.M.title && /^pista|track/i.test(x.name)) x.name = x.M.title; }
+  catch(e){ $('midiMsg').textContent = `«${name}» no se pudo leer: ${e.message}.`; return null; }
+  MIDIS.push(x); midiSave(); midiUI(); return x;
+}
+function stopPreview(){ if (!PREVIEW) return; clearTimeout(PREVIEW); PREVIEW = 0; stopTrack(); if (S && (S.state === 'player' || S.state === 'prompt')) ensureCalm(); }
+function midiPreview(x){
+  if (S.paused){ $('midiMsg').textContent = 'Para escucharla, termina o abandona el ataque en curso.'; return; }
+  audio(); stopPreview();
+  const E = ENEMIES[S.enemyId], ch = midiSong(x, {secs: 24}, DIFF[S.diffId], S.diffId, STYLES[E.style], true);
+  ch.foeKind = E.kind; playTrack('attack', ch.bpm, ac.currentTime + 0.1, ch);
+  PREVIEW = setTimeout(stopPreview, (ch.bars + 1)*4*ch.beat + 400);
+  $('midiMsg').textContent = `Suena «${x.name}» como en un ataque contra ${E.name} (con su cuenta atrás, avisos e inbloqueables).`;
+}
+function midiUI(){
+  const box = $('midiList'); box.textContent = '';
+  if (!MIDIS.length){ const pe = document.createElement('p'); pe.className = 'hint'; pe.textContent = 'No hay canciones cargadas: los ataques usan música generada al azar.'; box.append(pe); return; }
+  const opt = (sel, v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); };
+  MIDIS.forEach(x => {
+    const M = x.M, it = document.createElement('div'); it.className = 'midiItem';
+    const h = document.createElement('p'), b = document.createElement('b'), sp = document.createElement('span');
+    b.textContent = x.name; sp.className = 'hint';
+    sp.textContent = ` · ${M.bpm} BPM · ${M.steps/16} compases · ${M.parts.map(P => P.drum ? 'batería' : P === M.parts[x.lead] ? 'melodía' : M.parts.indexOf(P) === M.bass ? 'bajo' : 'acomp.').join(', ')}`;
+    h.append(b, sp); it.append(h);
+    const r1 = document.createElement('div'); r1.className = 'row';
+    const l1 = document.createElement('label'); l1.textContent = 'Melodía (tus flechas)'; const s1 = document.createElement('select');
+    M.parts.forEach((P, i) => { if (!P.drum) opt(s1, i, `${P.name} · ${P.notes.length} notas`); });
+    s1.value = x.lead; s1.onchange = () => { x.lead = +s1.value; midiSave(); midiUI(); };
+    r1.append(l1, s1, document.createElement('span'));
+    const r2 = document.createElement('div'); r2.className = 'row';
+    const l2 = document.createElement('label'); l2.textContent = 'Suena contra'; const s2 = document.createElement('select');
+    opt(s2, 'all', 'Todos los rivales'); Object.entries(ENEMIES).forEach(([id, E]) => opt(s2, id, E.name)); opt(s2, 'off', 'Nadie (desactivada)');
+    s2.value = x.use; s2.onchange = () => { x.use = s2.value; midiSave(); };
+    r2.append(l2, s2, document.createElement('span'));
+    const c = document.createElement('div'); c.className = 'cal';
+    const bt = (t, fn) => { const k = document.createElement('button'); k.type = 'button'; k.textContent = t; k.onclick = fn; c.append(k); };
+    bt('Escuchar', () => midiPreview(x)); bt('Parar', stopPreview);
+    bt('Quitar', () => { stopPreview(); MIDIS = MIDIS.filter(y => y !== x); midiSave(); midiUI(); });
+    it.append(r1, r2, c); box.append(it);
+  });
+}
+
 // ---------- Estado ----------
 let S;
 const $ = id => document.getElementById(id);
@@ -667,7 +870,7 @@ function newGame(data){
   const ST = STYLES[E.style], ckey = pick(ST.keys), cmode = pick(ST.modes);
   cv.style.filter = '';
   if (S && S.sum && S.sum.src){ try { S.sum.src.stop(); } catch(e){} }
-  S = {summon: typeof data?.summon === 'object' ? {...data.summon} : {tama: SUMMON.uses, gata: GATA.uses}, dep: data?.dep ? {at: 0} : null, quit: 0, sum: null, gavelAt: 0, windup: 0, hero: hid, ki: data?.ki ?? KI, actFx: [], pjAct: null, slots: data?.slots ? {...data.slots} : {...SLOTS}, spellFx: [], dots: [], projFx: [], stun: null, foeSing: 0, key: ckey, calm: {key: ckey + 12, prog: pick(cmode.progs), bpm: rint(...ST.calmBpm)}, enemyId:eid, diffId:did, php: data?.php ?? PLAYER.hp, ehp: data?.ehp ?? E.hp, potions: data?.potions ?? 3,
+  S = {midiAt: {}, summon: typeof data?.summon === 'object' ? {...data.summon} : {tama: SUMMON.uses, gata: GATA.uses}, dep: data?.dep ? {at: 0} : null, quit: 0, sum: null, gavelAt: 0, windup: 0, hero: hid, ki: data?.ki ?? KI, actFx: [], pjAct: null, slots: data?.slots ? {...data.slots} : {...SLOTS}, spellFx: [], dots: [], projFx: [], stun: null, foeSing: 0, key: ckey, calm: {key: ckey + 12, prog: pick(cmode.progs), bpm: rint(...ST.calmBpm)}, enemyId:eid, diffId:did, php: data?.php ?? PLAYER.hp, ehp: data?.ehp ?? E.hp, potions: data?.potions ?? 3,
        turn: data?.turn ?? 0, state:'player', rh:null, fx:[], shake:0, enemyFlash:0};
   $('ename').textContent = E.name;
   $('status').textContent = `${E.name} · ${DIFF[did].name}`;
@@ -961,7 +1164,7 @@ function enemyTurn(){
 function startRhythm(mode){
   const A = nextAttack(), E = ENEMIES[S.enemyId];
   const D = CFG.custom ? {...DIFF[S.diffId], perfect: CFG.wP, good: CFG.wG, bad: CFG.wB} : DIFF[S.diffId];
-  const ch = makeSong(A, D, S.diffId, STYLES[E.style], S.key);
+  const X = midiFor(S.enemyId), ch = X ? midiSong(X, A, D, S.diffId, STYLES[E.style]) : makeSong(A, D, S.diffId, STYLES[E.style], S.key);
   ch.foeKind = E.kind;
   S.turn++;
   const startAt = ac.currentTime + 0.15, zero = startAt + 16*ch.stepMs/1000;
@@ -1733,7 +1936,7 @@ function setHero(id){ const r = document.querySelector(`input[name=hero][value="
 function rival(){ return document.querySelector('input[name=rival]:checked')?.value || 'golem'; }
 function setRival(id){ const r = document.querySelector(`input[name=rival][value="${id}"]`); if (r) r.checked = true; }
 function showTab(t){
-  ['duelo','ajustes','volumen','controles','voz','creditos'].forEach(x => $('tab-' + x).hidden = x !== t);
+  ['duelo','ajustes','volumen','controles','musica','voz','creditos'].forEach(x => $('tab-' + x).hidden = x !== t);
   document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
 }
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
@@ -1748,7 +1951,7 @@ function openMenu(tab){
   syncOpts(); showTab(tab || 'duelo'); $('menu').hidden = false; $('resumeBtn').focus();
 }
 function closeMenu(){
-  stopCalib(); $('menu').hidden = true;
+  stopCalib(); stopPreview(); $('menu').hidden = true;
   if (S.paused && !S.resumeAt){
     S.resumeAt = performance.now() + 1200;
     setTimeout(() => { if (S.paused && S.rh){ S.paused = false; S.resumeAt = 0; ac.resume(); } }, 1200);
@@ -1959,6 +2162,19 @@ function bindSumUI(A){
 $('gataAt').value = gataAt();
 $('gataAt').onchange = () => { CFG.gataAt = Math.max(0, Math.min(600, Math.round(+$('gataAt').value) || 0)); $('gataAt').value = CFG.gataAt; saveCfg(); };
 bindSumUI(SUMMON_AUDIO); bindSumUI(GATA_AUDIO);
+$('midiFile').onchange = async e => {
+  const fs = [...e.target.files]; let ok = 0;
+  for (const f of fs) if (midiAdd(f.name, await f.arrayBuffer())) ok++;
+  e.target.value = ''; if (ok) $('midiMsg').textContent = `${ok === 1 ? 'Canción cargada' : ok + ' canciones cargadas'}: suenan contra todos los rivales. Puedes cambiarlo abajo.`;
+};
+$('midiExample').onclick = () => {
+  const b = Uint8Array.from(atob(MIDI_EXAMPLE), c => c.charCodeAt(0)).buffer;
+  if (midiAdd('Choque de aceros (ejemplo)', b)) $('midiMsg').textContent = 'Ejemplo cargado: 4 pistas (Melodía, Bajo, Acordes, Batería), 160 BPM, 16 compases en frases de 4.';
+};
+$('midiDownload').onclick = () => {
+  const a = document.createElement('a'); a.href = 'data:audio/midi;base64,' + MIDI_EXAMPLE; a.download = 'choque-de-aceros.mid'; a.click();
+};
+IDB.get('midis').then(v => { if (Array.isArray(v)) MIDIS = v.map(x => { try { return {...x, M: parseMidi(x.bytes)}; } catch(e){ return null; } }).filter(Boolean); midiUI(); }).catch(() => midiUI());
 $('voiceClear').onclick = () => { vslot().buffers = []; voiceInfo(); };
 syncOpts();
 window.claude?.hot?.snapshot?.(() => S && S.state !== 'end' ? {enemyId:S.enemyId, diffId:S.diffId, php:S.php, ehp:S.ehp, potions:S.potions, turn:S.turn, slots:S.slots, hero:S.hero, ki:S.ki, summon:S.summon, dep:!!S.dep} : {});

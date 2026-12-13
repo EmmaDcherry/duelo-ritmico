@@ -58,6 +58,12 @@ Los zips quedan en `dist/`.
 | `scripts/build.sh` | Empaqueta una versión. |
 | `.github/workflows/` | Compilación automática y Releases. |
 
+## Tus propias canciones
+
+Menú (Esc) → **Música**: carga canciones MIDI (`.mid`). Tu melodía se convierte en las
+flechas. Hay una canción de ejemplo en [`ejemplos/choque-de-aceros.mid`](ejemplos/choque-de-aceros.mid),
+y la guía para hacerlas está en [`ejemplos/COMO-HACER-CANCIONES.txt`](ejemplos/COMO-HACER-CANCIONES.txt).
+
 ## Créditos
 
 - Juego: EmmaDcherry. La música de los combates y las voces se generan en el propio juego.

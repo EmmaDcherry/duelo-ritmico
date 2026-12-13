@@ -1,5 +1,20 @@
 # Cambios
 
+## v1.7.0
+- **Importador de canciones MIDI**: nueva pestaña **Música** en el menú.
+  - Carga uno o varios `.mid` hechos en BeepBox, LMMS o cualquier programa.
+  - El juego los toca con sus sonidos: la pista de melodía se convierte en tus flechas
+    (con acordes = varias flechas, notas largas = flechas para mantener), el bajo y la
+    batería (canal 10) suenan de fondo y el rival canta el primer compás de cada frase.
+  - Inbloqueables, trampas y flechas del campo se colocan solos; los inbloqueables usan los
+    huecos de medio compás al final de las frases.
+  - Eliges qué pista es la melodía y contra qué rival suena (o contra todos).
+  - «Escuchar» la toca como en un ataque. Cada ataque sigue la canción donde se quedó.
+  - Se guardan en tu equipo.
+- **Canción de ejemplo original «Choque de aceros»** (160 BPM, 16 compases, 4 pistas):
+  se carga desde el menú y va en la carpeta `ejemplos/` de los zips, con la guía
+  `COMO-HACER-CANCIONES.txt`.
+
 ## v1.6.0
 - **Nuevo sprite de la caballera** (dibujos aportados por EmmaDcherry), con 5 poses:
   - En reposo está en guardia.

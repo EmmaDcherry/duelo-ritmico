@@ -61,6 +61,10 @@ Su audio es tu propio archivo: menu (Esc) > Voces, o un gata.mp3 junto al juego.
 El lanzador busca cualquier audio con "gata" en el nombre en Documentos, Musica,
 Descargas y Escritorio. Creditos: menu (Esc) > Creditos.
 
+Musica propia: menu (Esc) > Musica. Carga canciones MIDI (.mid) hechas en BeepBox,
+LMMS, etc.: tu melodia se convierte en las flechas. Ejemplo y guia en la carpeta
+"ejemplos" (choque-de-aceros.mid y COMO-HACER-CANCIONES.txt).
+
 Controles: menu (Esc) > Controles. Puedes cambiar las teclas de las flechas,
 esquivar, devolver flecha y pausa (dos teclas por accion).
 
